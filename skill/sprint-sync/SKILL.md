@@ -1,6 +1,6 @@
 ---
 name: sprint-sync
-description: Telepathia（スプリント揮発ボード）（チーム共有の Claude Artifact）を読み書きする。設定済みの Jira プロジェクトのチケットで作業を始めるとき、チケットの状態が変わったとき（着手・PR作成・マージ・レビュー・依存待ち・新しい依存や衝突の発見・受け渡し予定の変更）、セッションを終えるとき、デイリーやスプリントの開始・終了のときに使う。
+description: Telepathia（スプリント揮発ボード。チーム共有の Claude Artifact）を読み書きする。設定済みの Jira プロジェクトのチケットで作業を始めるとき、チケットの状態が変わったとき（着手・PR作成・マージ・レビュー・依存待ち・新しい依存や衝突の発見・受け渡し予定の変更）、セッションを終えるとき、デイリーやスプリントの開始・終了のときに使う。
 argument-hint: "[update | daily <Notion URL> | open <Jiraキー> | close | rebuild <Jiraキー> | install <Jiraキー> <ボードURL> | member add [Slack名]]"
 ---
 
