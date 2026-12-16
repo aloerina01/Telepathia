@@ -1,0 +1,20 @@
+# `/sprint-sync open <Jiraキー> [Notion URL …]`: スプリントを始める
+
+スプリントプランニングの後に、SM かチーフが実行する。Jira のアクティブなスプリントを取り込んでボードを始める。Notion URL にはリファインメントやプランニングの議事録を渡せる。
+
+## 手順
+
+1. **ボードを用意する**
+   - `config.json` に `<Jiraキー>` のボードがあれば、それを使う。
+   - なければ新しく作る: `publish_files` で `${CLAUDE_SKILL_DIR}/board/index.html` を `index.html` として公開（タイトル「Telepathia（スプリント揮発ボード） <Jiraキー>」）→ `declare_capabilities` で `{ "db": {} }` を宣言 → `config.json` の `boards` に `slug` と `url` を書き足す。
+2. **前のスプリントが残っていないか確かめる**: `sprint/current` が `active` のままなら止めて、「先に `/sprint-sync close` を実行してください」と伝える。
+3. **Jira から取り込む**（`facts.md`）: スプリントの枠と、スプリント内のチケット全件。
+4. **roster を確かめる**: チケットの担当者が roster にいなければ、Slack MCP でメールアドレスから探して `member-add.md` の手順で登録する。見つからない人は出力で知らせ、`owner` はそのメールアドレスのローカル部にしておく。roster の各人の `avatar` が空なら取り直す。
+5. **チケットを組み立てる**: 各チケットに `type` / `steps` / `stepAt` / `progress` / `dependsOn` / `status` を入れる（`step-templates.md`、`facts.md`）。PR があれば `prs` / `reviewers` も入れる。
+6. **議事録から足す**: Notion URL があれば読み、Jira のリンクにない依存（「A が終わらないと B に入れない」など）を `dependsOn` に足す。プランニングで決まったこと（スプリントゴール、担当の割り振り、Devin に任せるものなど）を `decisions`（`source: planning`）に入れる。
+7. **スプリントの枠を書く**: `sprint/current` を `set` で書く。`state: active`、`days`（`start` から `end` まで、土日を除く日付）、`members`（担当者と議事録に出た人。Slack 名の五十音順でよい）、`lastDailyAt: null`。
+8. **書く**: チケット、`decisions`、`log`（`cmd: "open"`）を、50 op ずつに分けて送る。送るたびに2秒あける。
+9. **出力する**: 「更新しました」の形で、取り込んだ件数（チケット・メンバー・アイコン取得数・依存の数）を表にする。続けて次を伝える。
+   - 新しくボードを作った場合: ボードを開いてチームに**共有（編集できる権限）**し、URL をメンバーに伝えること。各メンバーは `/sprint-sync install <Jiraキー> <URL>` を実行すること。
+   - roster に登録できなかった人。
+   - 依存を議事録から推測で足したものがあれば、そのチケット。

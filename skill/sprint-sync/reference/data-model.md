@@ -1,0 +1,170 @@
+# ボードのデータモデル
+
+ボードは Claude Artifact の `db` に置く。ページ（`board/index.html`）はこのデータを表示するだけで、書き込みは各メンバーの AI が `claude-artifacts` MCP の `db_*` ツールで行う。
+
+## 書き込みの約束
+
+- 既存ドキュメントへの書き込みには `ifVersion` が要る。直前に `db_get` / `db_list` / `db_query` で読んだ version を渡す。拒否されたら読み直して差分を作り直し、もう一度送る。
+- 1回の更新は1回の `db_write` にまとめる（対象の変更＋`log` の追加）。複数 op は全部成功か全部失敗になる。
+- `db_write` は1つずつ送る。多くの op を送った後は2秒待つ。
+- 日時はすべて ISO 8601、JST（`2026-12-16T14:05:00+09:00`）。
+- 人を指す値はすべて `roster` の id（Slack の表示名、`@` なし）。
+- 書き込んだドキュメントには必ず `updatedAt` と `updatedBy` を入れる。`updatedBy` は `{ "member": "<roster id>", "kind": "ai" | "human" }`。
+
+## コレクション一覧
+
+| パス | 消えるか | 内容 |
+|---|---|---|
+| `sprint/current` | close で空に戻す | スプリントの枠 |
+| `tickets/{Jiraキー}` | close で消す | チケットごとの揮発情報 |
+| `members/{roster id}` | close で消す | デイリーで出た一言メモ |
+| `risks/{id}` | close で消す | 衝突・障壁・リスク（L1） |
+| `proposals/{id}` | close で消す | チームへの提案（L3） |
+| `decisions/{id}` | close で消す | 決まったこと |
+| `log/{id}` | close で消す | 更新履歴 |
+| `roster/{roster id}` | **消さない**（rebuild でも引き継ぐ） | 人の対応表 |
+
+## `sprint/current`
+
+```json
+{
+  "state": "active",                      // active | closed
+  "project": "PAY",                       // Jira プロジェクトキー
+  "jiraBoardId": 317,
+  "sprintId": 30356,
+  "name": "スプリント 24",                 // Jira のスプリント名
+  "goal": "有給申請から承認までを、Stagingで通しで触れる状態にする",  // 改行で複数ゴール。未設定は null
+  "start": "2026-12-16T16:39:57+09:00",
+  "end": "2026-12-23T15:23:35+09:00",
+  "days": ["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"],
+  "members": ["aoki", "inoue", "ueda", "eto", "kato"],   // メンバー欄の並び順
+  "lastDailyAt": "2026-12-17T09:45:00+09:00",            // 直前の /sprint-sync daily の実行時刻。未実施は null
+  "updatedAt": "…", "updatedBy": { "member": "eto", "kind": "ai" }
+}
+```
+
+- `days` は `start` の日付から `end` の日付まで、土日を除いた日付。祝日は扱わない。
+- `goal` と期間は Jira が正。`open` / `daily` / `update` のたびに Jira と食い違っていたら Jira に合わせる。
+
+## `tickets/{Jiraキー}`
+
+```json
+{
+  "key": "PAY-202",
+  "title": "承認ワークフローAPIの実装",
+  "url": "https://example.atlassian.net/browse/PAY-202",
+  "status": "doing",            // todo | doing | review | done | devin | waiting | pending
+  "type": "impl",               // 工程の型。step-templates.md
+  "steps": ["設計", "実装", "動作確認", "AIレビュー", "人レビュー", "修正"],
+  "stepAt": 2,                  // いまの工程の添字。未着手は -1、完了は steps.length
+  "progress": 60,               // 0〜100
+  "progressEstimated": false,   // 受け入れ条件がなく AI が見積もったときは true（≈ 付きで表示）
+  "owner": "aoki",              // Jira 担当者。未割り当ては null
+  "ball": null,                 // 担当者以外が次に動く必要があるときだけ、その人
+  "dependsOn": ["PAY-201"],     // このチケットが待つチケット
+  "startedAt": "2026-12-15T09:20:00+09:00",   // 最初に doing になった時刻。リードタイムの起点
+  "prs": [{ "repo": "org/app", "number": 812, "url": "…", "state": "open" }],
+  "reviewers": [{ "member": "aoki", "state": "changes", "at": "…" }],  // approved | changes | commented
+  "handoff": { "to": "ueda", "when": "木 午前", "what": "承認APIのエンドポイント確定版" },  // デイリーで明確に話されたときだけ
+  "updatedAt": "…", "updatedBy": { "member": "aoki", "kind": "ai" }
+}
+```
+
+状態の決め方:
+
+| 状態 | 付ける条件 |
+|---|---|
+| `todo` 未着手 | Jira のステータスカテゴリが「To Do」 |
+| `doing` 着手中 | Jira が「進行中」で、PR がまだない／レビュー依頼前 |
+| `review` レビュー中 | チケットに紐づく PR がオープンで、レビュー依頼済み |
+| `done` 完了 | Jira のステータスカテゴリが「完了」、または紐づく PR がすべてマージ済みでチケットの作業が終わった |
+| `devin` Devin実行中 | 実装を Devin に渡して、Devin が作業中 |
+| `waiting` 依存作業待ち | `dependsOn` に未完了のチケットがあり、それがないと先に進めない。AI が自動で付け、待ちが解けたら自動で外す |
+| `pending` ペンディング | **デイリーの文字起こしで、人がペンディングと判断したことが明確なときだけ**。付け忘れは許容するが、誤って付けてはいけない |
+
+## `members/{roster id}`
+
+```json
+{ "note": "明日（木）の午後は不在", "noteDate": "2026-12-16", "updatedAt": "…", "updatedBy": { … } }
+```
+
+`/sprint-sync daily` が毎回すべて書き直す。その日のデイリーで明確に話されなかった人は `note` を消す。キャパシティの数値は持たない。
+
+## `risks/{id}`
+
+```json
+{
+  "kind": "conflict",           // conflict 衝突 | barrier 障壁 | risk リスク
+  "tickets": ["PAY-206", "PAY-205"],   // conflict は必ず2件
+  "text": "どちらもフォーム設定の保存処理（form_setting_saver.rb）を変更している。",
+  "resolveWhen": "PAY-205 か PAY-206 の PR がマージされたら解消",   // 解消の条件
+  "status": "open",             // open | resolved
+  "resolvedNote": null,
+  "raisedBy": { "member": "inoue", "kind": "ai" }, "raisedAt": "…",
+  "resolvedAt": null, "updatedAt": "…", "updatedBy": { … }
+}
+```
+
+- id は `r-` ＋ 日時（`r-20261216-1340`）。
+- `barrier` は依存以外の理由で詰まっていること（権限待ち、外部チームの回答待ちなど）。マップのカードに「障壁」が出る。
+- 誰でも追加できる（L1）。`resolveWhen` が満たされたと分かった AI が `resolved` にする。
+
+## `proposals/{id}`
+
+```json
+{
+  "level": "L3",
+  "tickets": ["PAY-207", "PAY-204"],
+  "text": "PAY-207 のE2Eテストを、通知（PAY-204）を除いた範囲から先に書き始める。",
+  "status": "open",             // open（次のデイリーで扱う）| adopted 採用 | declined 見送り
+  "closedNote": null,
+  "by": { "member": "inoue", "kind": "ai" }, "at": "…",
+  "closedAt": null, "updatedAt": "…", "updatedBy": { … }
+}
+```
+
+`open` → `adopted` / `declined` に変えるのは `/sprint-sync daily` だけ。採用したら `decisions` にも1件加える。
+
+## `decisions/{id}`
+
+```json
+{ "date": "2026-12-16", "source": "daily", "text": "…", "tickets": ["PAY-203"], "at": "…", "updatedBy": { … } }
+```
+
+`source` は `planning` | `daily` | `review`。スプリント中は消さない。
+
+## `log/{id}`
+
+```json
+{
+  "at": "2026-12-16T14:05:00+09:00",
+  "by": { "member": "aoki", "kind": "ai" },
+  "cmd": null,                  // open | daily | close | rebuild のときだけ入れる
+  "why": "動作確認に入ったため",
+  "changes": [
+    { "target": "PAY-202", "field": "工程", "before": "実装", "after": "動作確認" },
+    { "target": "PAY-202", "field": "進捗", "before": "50%", "after": "60%" }
+  ]
+}
+```
+
+- id は `l-` ＋ 日時 ＋ `-` ＋ roster id（`l-20261216-140500-aoki`）。
+- `changes` の書き方は「更新しました」の出力と同じ（`output-format.md`）。
+
+## `roster/{roster id}`
+
+```json
+{
+  "slackName": "aoki",
+  "slackId": "U0123ABCD",
+  "githubEmail": "aoki@example.com",
+  "githubLogin": "aoki-gh",
+  "jiraEmail": "aoki@example.com",
+  "avatar": "data:image/png;base64,…",   // 取れなければ null（頭文字で表示）
+  "updatedAt": "…", "updatedBy": { … }
+}
+```
+
+- AI は自分の人を `git config user.email` → `githubEmail` で特定する。見つからなければ `/sprint-sync member add` を案内する。
+- PR のレビュワーは `githubLogin` で、Jira の担当者は `jiraEmail` で roster に引き当てる。
+- ページの CSP が外部画像を読み込めないため、アイコンは data URI で埋め込む。1件 20KB 以内を目安にする。

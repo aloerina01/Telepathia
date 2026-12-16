@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telepathia（スプリント揮発ボード）</title>
+<meta name="claude:search" content="スクラムチームがスプリント中だけ使う揮発情報のボード。スプリントゴールと残り営業日、チケットの依存関係マップ、衝突・障壁・リスクとチームへの提案、メンバーごとの作業工程、決まったこと、更新履歴を一画面に並べる。人と各メンバーのAIエージェントが同じデータを読み書きする。">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#221f1c);--ink:light-dark(#141210,#ece8e2);
+--mute:light-dark(#6b655d,#a39c92);--rule:light-dark(#cfc9c0,#3a3530);--track:light-dark(#dcd6cd,#3d3833);
+--brick:light-dark(#c8371e,#ff6a4d);--done:light-dark(#8f897f,#7a746b);--soft:light-dark(#f3f1ed,#2b2723);
+--review:light-dark(#2d5d7b,#6fb0d6);--fresh:light-dark(#0b8f86,#3fd0c4);--conf:light-dark(#b0237a,#f06bb8);--devin:light-dark(#6b4fa0,#b39ae6);--pend:light-dark(#9a6a12,#e0b35a);
+--hd:#141210;--hdink:#ece8e2;--hdmute:#a39c92;--hdrule:#3a3530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:26px 0 6px}
+h2{font-size:22px;margin:0 0 4px;line-height:1.2}
+.lead{color:var(--mute);font-size:14px;margin:0 0 12px;max-width:84ch}
+.frame{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+h3{font-size:15px;margin:18px 0 10px;color:var(--mute);font-weight:600}
+h3:first-child{margin-top:0}
+.sub{font-size:12px;color:var(--mute)}
+.state{padding:60px 0;text-align:center;color:var(--mute)}
+.av{display:inline-block;width:20px;height:20px;border-radius:4px;vertical-align:-5px;object-fit:cover;flex:none}
+span.av{background:var(--soft);color:var(--ink);font-size:11px;font-weight:700;text-align:center;line-height:20px}
+.av.s16{width:16px;height:16px;line-height:16px;font-size:10px;vertical-align:-3px;border-radius:3px}
+.av.s22{width:22px;height:22px;line-height:22px}
+.av.s40{width:40px;height:40px;line-height:40px;font-size:17px;border-radius:7px}
+
+/* header */
+.hd{background:var(--hd);color:var(--hdink);padding:22px 0}
+.hd .hg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
+.kick{font-size:14px;color:var(--hdmute);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.kick b{color:var(--hdink)}
+.glab{font-size:12px;font-weight:700;color:#ff6a4d;margin:12px 0 2px;letter-spacing:.04em}
+.hd h1{font-size:clamp(24px,3.4vw,36px);line-height:1.2;margin:0;font-weight:700;max-width:30ch;text-wrap:balance}
+.hd ul.goals{margin:2px 0 0;padding-left:1.1em;font-size:clamp(17px,2vw,21px);font-weight:700;line-height:1.4}
+.nogoal{margin:6px 0 0;font-size:14px;color:var(--hdmute)}
+.side{display:grid;gap:10px;justify-items:end;font-size:13px}
+.days{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.days span{width:46px;text-align:center;border:1px solid var(--hdrule);border-radius:4px;padding:3px 0;line-height:1.25;color:var(--hdmute)}
+.days.long span{width:34px;font-size:11px}
+.days span b{display:block;font-size:15px;color:inherit}
+.days.long span b{font-size:13px}
+.days span.past{background:#2b2723;color:#6f6961;border-color:#2b2723}
+.days span.today{border:2px solid var(--hdink);color:var(--hdink);padding:2px 0}
+.days span.wk{margin-left:8px}
+.rem{font-size:14px;color:var(--hdmute)}.rem b{font-size:20px;color:var(--hdink);margin-right:4px}
+.hmeta{display:grid;grid-template-columns:auto auto;gap:2px 12px;color:var(--hdmute);margin:0}
+.hmeta dt{text-align:right}.hmeta dd{margin:0;color:var(--hdink)}
+.hmeta .warn{color:#e0b35a;font-weight:700}
+.hnote{font-size:12px;color:#e0b35a;text-align:right}
+@media(max-width:760px){.hd .hg{grid-template-columns:1fr}.side{justify-items:start}.days{justify-content:flex-start}.hmeta dt,.hnote{text-align:left}}
+
+/* card */
+.card{width:220px;background:var(--panel);border:1.5px solid var(--ink);border-radius:6px;padding:9px 11px 10px;font-size:13px;line-height:1.35;cursor:pointer;transition:opacity .15s}
+.card.st-todo{border-style:dashed;border-color:var(--mute)}
+.card.st-done,.card.st-pending{border-color:var(--done)}
+.card.st-done .ti,.card.st-done .k a,.card.st-pending .ti,.card.st-pending .k a{color:var(--done)}
+.card.st-pending .wk .av,.card.st-done .wk .av{opacity:.55}
+.card.st-waiting{border-color:var(--brick)}
+.card.fresh{outline:2px solid var(--fresh);outline-offset:3px}
+.card .k{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.card .k a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1px solid var(--rule)}
+.lb{font-size:11px;font-weight:700;padding:2px 7px;border-radius:3px;white-space:nowrap;color:light-dark(#fff,#141210)}
+.lb.todo{background:transparent;color:var(--mute);border:1px solid var(--mute)}
+.lb.doing{background:var(--ink)}.lb.review{background:var(--review)}.lb.done{background:var(--done)}
+.lb.devin{background:var(--devin)}.lb.waiting{background:var(--brick)}.lb.pending{background:var(--pend)}
+.ti{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:5px 0 7px;font-weight:500;min-height:2.7em}
+.pg{display:flex;align-items:center;gap:8px}
+.pg .bar{flex:1;height:8px;background:var(--track);border-radius:4px;overflow:hidden}
+.pg .bar i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.st-done .pg .bar i,.st-pending .pg .bar i{background:var(--done)}.st-waiting .pg .bar i{background:var(--brick)}
+.st-review .pg .bar i{background:var(--review)}.st-devin .pg .bar i{background:var(--devin)}
+.st-done .pg b,.st-pending .pg b{color:var(--done)}
+.pg b{font-size:14px;width:3.4em;text-align:right;white-space:nowrap}
+.lt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);cursor:help;border-bottom:1px dotted var(--mute)}
+.ball{display:inline-flex;align-items:center;gap:4px;color:var(--ink);font-weight:600}
+.bar-k{display:flex;gap:4px;align-items:center}
+.bw{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;border:1.5px solid var(--brick);color:var(--brick);cursor:help}
+.ctag{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:700;color:#fff;background:var(--conf);padding:1px 7px;border-radius:3px;cursor:help;z-index:2;white-space:nowrap}
+.secl{position:absolute;left:0;margin:0}
+.wk{display:flex;align-items:center;gap:5px;margin-top:7px;color:var(--mute);font-size:12px}
+.wk .up{margin-left:auto;color:var(--fresh);font-weight:700}
+.wk .up + .lt{margin-left:8px}
+.dim .card:not(.hl){opacity:.22}
+.dim svg path:not(.hl){opacity:.12}
+.dim .ctag:not(.hl){opacity:.2}
+.dim svg path.hl{stroke-width:3.5}
+.canvas{position:relative}
+.canvas svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.canvas .card{position:absolute}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:14px}
+.legend i{display:inline-block;width:22px;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
+.legend i.r{border-color:var(--brick);border-top-width:3px}.legend i.d{border-top-style:dashed;border-color:var(--done)}
+
+/* risks + proposals */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.box{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+.box h3{margin:0 0 6px;font-size:17px;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline}
+.box h3 span{font-size:13px;color:var(--mute);font-weight:400}
+ul.plain{list-style:none;margin:0;padding:0}
+.it{border-top:1px solid var(--rule);padding:10px 0 10px 12px;font-size:14px;position:relative}
+.it:first-child{border-top:0}
+.it::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--brick)}
+.it.conf::before{background:var(--conf)}.it.prop::before{background:var(--ink)}
+.it .hd2{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-bottom:3px}
+.kd{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;color:#fff;background:var(--brick)}
+.kd.conf{background:var(--conf)}.kd.risk{background:transparent;color:var(--brick);border:1.5px solid var(--brick)}.kd.l3{background:var(--ink);color:var(--panel)}
+.kc{font:inherit;font-size:12px;font-weight:700;background:var(--soft);border:1px solid var(--rule);border-radius:3px;padding:0 6px;color:var(--ink);cursor:pointer}
+.kc.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.it p{margin:0 0 4px}
+.nw{color:var(--fresh);font-weight:700}
+.st2{font-size:11px;font-weight:700;color:var(--mute);border:1px solid var(--rule);border-radius:3px;padding:0 5px}
+.none{font-size:13px;color:var(--mute);padding:6px 0}
+details.more{margin-top:8px;font-size:13px;color:var(--mute)}
+details.more summary{cursor:pointer}
+details.more .it{opacity:.75}
+
+/* members */
+.mrow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;padding:16px 0;border-top:1px solid var(--rule)}
+.mrow:first-child{border-top:0;padding-top:4px}
+.who{display:flex;gap:10px;align-items:flex-start}
+.who b{font-size:17px;display:block;line-height:1.2}
+.memo{font-size:12px;margin-top:6px;background:var(--soft);border-radius:4px;padding:5px 7px}
+.memo span{color:var(--mute);display:block;font-size:11px}
+.tl{display:grid;grid-template-columns:minmax(0,250px) 92px minmax(0,1fr) 76px;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px dashed var(--rule);font-size:13px}
+.tl > .lb{justify-self:start}
+.tl:first-child{border-top:0}
+.tl .nm{line-height:1.4}
+.tl .nm a{font-weight:700;color:var(--ink);text-decoration:none;margin-right:6px}
+.tl .nm .t2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tl.gone .nm a,.tl.gone .nm .t2{color:var(--done)}
+.tl.gone .rvs .av{opacity:.55}
+.steps{display:flex;flex-wrap:wrap;gap:4px 0;align-items:center}
+.sp{font-size:12px;padding:4px 9px;border:1px solid var(--rule);border-radius:3px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.sp.ok{background:transparent;color:var(--done);text-decoration:line-through}
+.sp.now{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700}
+.arrow{width:12px;border-top:1px solid var(--rule)}
+.rvs{display:flex;justify-content:flex-end;align-items:center;gap:3px}
+.rvs .av{cursor:help}
+.rvs .more{font-size:11px;font-weight:700;color:var(--mute);cursor:help}
+.ho{grid-column:1/-1;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 14px;padding-left:2px}
+.ho .in{color:var(--review);font-weight:600}
+.role{font-size:11px;border:1px solid var(--mute);color:var(--mute);border-radius:3px;padding:0 5px}
+@media(max-width:860px){.mrow{grid-template-columns:1fr}.tl{grid-template-columns:minmax(0,1fr) auto}.tl .steps{grid-column:1/-1}}
+
+/* decisions */
+.dday{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 18px;padding:12px 0;border-top:1px solid var(--rule)}
+.dday:first-child{border-top:0;padding-top:2px}
+.dday h4{margin:0;font-size:15px}
+.dday h4 span{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.dday ul{margin:0;padding-left:1.1em;font-size:14px}
+.dday li{margin:2px 0 6px}
+.dday li .kc{margin-left:4px}
+@media(max-width:700px){.dday{grid-template-columns:1fr}}
+
+/* log */
+details.log{background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+details.log > summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:14px}
+details.log > summary::-webkit-details-marker{display:none}
+details.log > summary::before{content:"▸";color:var(--mute);width:1em}
+details.log[open] > summary::before{content:"▾"}
+details.log > summary b{font-size:16px}
+details.log > summary .la{color:var(--mute)}
+details.log > summary .cnt{font-weight:700}
+details.log > summary .cnt.n{color:var(--fresh)}
+.lbody{border-top:1px solid var(--rule);padding:4px 16px 12px}
+.lday{font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 2px}
+.le{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--rule);font-size:14px}
+.lday + .le,.bound + .le{border-top:0}
+.le time{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;padding-top:1px}
+.le.n time{color:var(--fresh);font-weight:700}
+.le .cmd{font-size:11px;font-weight:700;background:var(--soft);border:1px solid var(--rule);border-radius:3px;padding:0 5px;margin-left:6px}
+table.df{border-collapse:collapse;font-size:12px;margin-top:5px}
+table.df td{padding:2px 12px 2px 0;vertical-align:top}
+table.df td:first-child{font-weight:700}
+table.df td.f{color:var(--mute)}
+table.df s{color:var(--mute)}
+table.df .to{font-weight:600}
+details.dm summary{font-size:12px;color:var(--mute);cursor:pointer;margin-top:3px}
+.bound{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fresh);font-weight:700;margin:6px 0 0}
+.bound::after{content:"";flex:1;border-top:1px dashed var(--fresh)}
+footer{padding:30px 0 40px;font-size:13px;color:var(--mute)}
+footer code{background:var(--soft);padding:1px 5px;border-radius:3px}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div id="H"></div>
+<main class="wrap">
+  <div class="state" id="state">データベースに接続しています…</div>
+  <div id="body" hidden>
+    <section>
+      <h2>依存関係マップ</h2>
+      <p class="lead">カードをクリックすると、上流・下流の依存と衝突相手が強調されます。もう一度クリックすると戻ります。</p>
+      <div class="frame" id="A"></div>
+    </section>
+    <section>
+      <div class="two">
+        <div class="box"><h3>リスク・衝突<span id="rc"></span></h3><ul class="plain" id="R"></ul><div id="R2"></div></div>
+        <div class="box"><h3>チームへの提案（L3）<span id="pc"></span></h3><ul class="plain" id="P"></ul><div id="P2"></div></div>
+      </div>
+      <p class="lead" style="margin-top:8px">チケット番号を押すと、マップ上でそのチケットが強調されます。</p>
+    </section>
+    <section>
+      <h2>メンバーの作業工程</h2>
+      <p class="lead">右端は、チケットに紐づくPRのレビューを提出した人です（マウスで承認・修正依頼・コメントの別）。受け渡しと不在の一言は、デイリーで明確に話されたときだけ出ます。</p>
+      <div class="frame" id="M"></div>
+    </section>
+    <section>
+      <h2>決まったこと</h2>
+      <p class="lead">プランニングとデイリーで決まったことを、日付の新しい順にスプリント分すべて並べます。</p>
+      <div class="frame" id="D"></div>
+    </section>
+    <section id="LG"></section>
+  </div>
+</main>
+<footer><div class="wrap">このボードはスプリント中だけ意識すればよい揮発情報を置く場所です。正式なチケット状態はJira、恒久的な決定はDesign Doc・ADR・PRDに残します。データは各メンバーのClaude Codeが <code>/sprint-sync</code> で読み書きし、スプリントの終わりに <code>/sprint-sync close</code> で消します。</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LB = {todo:'未着手', doing:'着手中', review:'レビュー中', done:'完了', devin:'Devin実行中', waiting:'依存作業待ち', pending:'ペンディング'};
+const ORD = ['doing','devin','waiting','review','todo','pending','done'];
+const RVL = {approved:'承認', changes:'修正依頼', commented:'コメント'};
+const WD = ['日','月','火','水','木','金','土'];
+const S = {sprint:null, tickets:[], members:[], roster:[], risks:[], props:[], decisions:[], log:[]};
+
+const pad = n => String(n).padStart(2, '0');
+const dt = v => v ? new Date(v) : null;
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const md = d => `${d.getMonth()+1}/${d.getDate()}`;
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const mdw = d => `${md(d)}（${WD[d.getDay()]}）`;
+const stamp = v => { const d = dt(v); return d ? (ymd(d) === ymd(new Date()) ? hm(d) : `${md(d)} ${hm(d)}`) : ''; };
+
+const ros = id => S.roster.find(r => r.id === id);
+const av = (id, cls = '') => { const r = ros(id); const c = `av ${cls}`;
+  return r && /^data:image\//.test(r.avatar || '') ? `<img class="${c}" src="${esc(r.avatar)}" alt="">` : `<span class="${c}">${esc((id || '?').slice(0, 1).toUpperCase())}</span>`; };
+const who = (b, cls = 's16') => !b ? '' : `${av(b.member, cls)} @${esc(b.member)}${b.kind === 'ai' ? 'のAI' : ''}`;
+const kc = k => `<button type="button" class="kc" data-k="${esc(k)}">${esc(k)}</button>`;
+const lastDaily = () => dt(S.sprint?.lastDailyAt);
+const isFresh = v => { const L = lastDaily(), d = dt(v); return !!(L && d && d > L); };
+
+// ---------- header
+function renderHeader(){
+  const s = S.sprint;
+  if(!s){ $('H').innerHTML = ''; return; }
+  const today = ymd(new Date());
+  const days = s.days || [];
+  const ti = days.indexOf(today);
+  const rest = days.filter(d => d >= today).length;
+  const goals = String(s.goal || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const goalHtml = goals.length === 0
+    ? `<h1>${esc(s.name || 'スプリント')}</h1><p class="nogoal">スプリントゴールは未設定です。Jiraのスプリントに設定すると、次の /sprint-sync で反映されます。</p>`
+    : goals.length === 1 ? `<div class="glab">スプリントゴール</div><h1>${esc(goals[0])}</h1>`
+    : `<div class="glab">スプリントゴール</div><ul class="goals">${goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>`;
+  let prevW = null;
+  const strip = days.map(x => { const d = new Date(x + 'T00:00:00'); const w = d.getDay();
+    const gap = prevW != null && w < prevW ? ' wk' : ''; prevW = w;
+    return `<span class="${x < today ? 'past' : x === today ? 'today' : ''}${gap}">${WD[w]}<b>${d.getDate()}</b></span>`; }).join('');
+  const L = lastDaily();
+  const dailyOld = ti >= 0 && (!L || ymd(L) < today);
+  const remText = s.state === 'closed' ? '<b>クローズ済み</b>'
+    : rest === 0 ? '<b>期間終了</b>' : rest === 1 ? '<b>残り1営業日</b>今日が最終日' : `<b>残り${rest}営業日</b>（今日を含む）`;
+  const st = dt(s.start), en = dt(s.end);
+  $('H').innerHTML = `<header class="hd"><div class="wrap hg">
+    <div><div class="kick"><b>${esc(s.project)}</b>${goals.length ? `<span>${esc(s.name || '')}</span>` : ''}${st && en ? `<span>${mdw(st)} 〜 ${mdw(en)}</span>` : ''}</div>${goalHtml}</div>
+    <div class="side">
+      ${days.length ? `<div class="days ${days.length > 6 ? 'long' : ''}" aria-label="スプリントの営業日">${strip}</div>` : ''}
+      <div class="rem">${remText}</div>
+      <dl class="hmeta"><dt>直前のデイリー</dt><dd class="${dailyOld ? 'warn' : ''}">${L ? `${mdw(L)} ${hm(L)}` : 'まだありません'}${dailyOld ? '　今日のデイリーはまだです' : ''}</dd>
+        <dt>最終更新</dt><dd>${s.updatedAt ? esc(stamp(s.updatedAt)) : ''}　${who(s.updatedBy)}</dd></dl>
+      ${s.state !== 'closed' && rest === 1 ? '<div class="hnote">スプリントレビューの後、昇格チェックリストを済ませてから /sprint-sync close</div>' : ''}
+    </div></div></header>`;
+}
+
+// ---------- map
+let cur = null;
+function related(k, by, down, CONF){
+  const s = new Set([k]);
+  const up = x => (by[x]?.dependsOn || []).forEach(y => { if(by[y] && !s.has(y)){ s.add(y); up(y); } });
+  const dn = x => down(x).forEach(y => { if(!s.has(y)){ s.add(y); dn(y); } });
+  up(k); dn(k); CONF.forEach(r => { const [a, b] = r.tickets; if(a === k) s.add(b); if(b === k) s.add(a); }); return s;
+}
+let applyHL = () => {};
+function setHL(k){ cur = cur === k ? null : k; applyHL(); }
+function renderMap(){
+  const root = $('A');
+  const T = [...S.tickets].sort((a, b) => ORD.indexOf(a.status) - ORD.indexOf(b.status) || String(a.key).localeCompare(String(b.key)));
+  if(!T.length){ root.innerHTML = '<div class="none">チケットがまだありません。</div>'; return; }
+  const by = Object.fromEntries(T.map(t => [t.key, t]));
+  const deps = t => (t.dependsOn || []).filter(x => by[x] && x !== t.key);
+  const down = k => T.filter(t => deps(t).includes(k)).map(t => t.key);
+  const open = S.risks.filter(r => r.status !== 'resolved');
+  const CONF = open.filter(r => r.kind === 'conflict' && (r.tickets || []).length >= 2 && by[r.tickets[0]] && by[r.tickets[1]]);
+  const barrier = k => open.filter(r => r.kind === 'barrier' && (r.tickets || []).includes(k)).map(r => r.text).join(' / ');
+  const linked = T.filter(t => deps(t).length || down(t.key).length);
+  const solo = T.filter(t => !linked.includes(t));
+  const comp = {}; let n = 0;
+  const walk = (k, c) => { if(comp[k] != null) return; comp[k] = c; deps(by[k]).forEach(x => walk(x, c)); down(k).forEach(x => walk(x, c)); };
+  linked.forEach(t => { if(comp[t.key] == null) walk(t.key, n++); });
+  const depth = {}, seen = new Set();
+  const dep = k => { if(depth[k] != null) return depth[k]; if(seen.has(k)) return 0; seen.add(k);
+    const ds = deps(by[k]); return depth[k] = ds.length ? Math.max(...ds.map(dep)) + 1 : 0; };
+  const NW = 220, CW = 280, RH = 150, NH = 124, HD = 44, G0 = 40;
+  let y = HD, W = 0; const pos = {};
+  for(let c = 0; c < n; c++){
+    const cols = []; linked.filter(t => comp[t.key] === c).forEach(t => (cols[dep(t.key)] ||= []).push(t));
+    for(let i = 0; i < cols.length; i++) cols[i] ||= [];
+    cols.forEach((col, i) => col.forEach((t, j) => pos[t.key] = {x: i*CW, y: y + j*RH}));
+    W = Math.max(W, (cols.length-1)*CW + NW);
+    y += Math.max(...cols.map(x => x.length)) * RH + 20;
+  }
+  const y2 = linked.length ? y + 10 : 0, PER = 4;
+  solo.forEach((t, i) => pos[t.key] = {x: (i % PER)*CW, y: y2 + HD + Math.floor(i/PER)*RH});
+  if(solo.length) W = Math.max(W, (Math.min(PER, solo.length)-1)*CW + NW);
+  const H = (solo.length ? y2 + HD + Math.ceil(solo.length/PER)*RH : y) - (RH - NH) + 6;
+  const card = t => { const p = Number(t.progress) || 0, bw = barrier(t.key), f = isFresh(t.updatedAt);
+    return `<div class="card st-${esc(t.status)} ${f ? 'fresh' : ''}" data-k="${esc(t.key)}" style="left:${pos[t.key].x}px;top:${pos[t.key].y}px">
+    <div class="k"><span class="bar-k"><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.key)}</a>${bw ? `<span class="bw" title="${esc(bw)}">障壁</span>` : ''}</span><span class="lb ${esc(t.status)}">${LB[t.status] || esc(t.status)}</span></div>
+    <div class="ti" title="${esc(t.title)}">${esc(t.title)}</div>
+    <div class="pg"><div class="bar"><i style="width:${Math.min(100, p)}%"></i></div><b>${t.progressEstimated ? '≈' : ''}${p}%</b></div>
+    <div class="wk">${t.owner ? `${av(t.owner)}@${esc(t.owner)}` : '担当なし'}${t.ball && t.ball !== t.owner ? `<span class="ball" title="いまボールを持っている人">→ ${av(t.ball)}@${esc(t.ball)}</span>` : ''}${f ? `<span class="up">更新 ${esc(stamp(t.updatedAt))}</span>` : ''}${(t.status === 'doing' || t.status === 'devin') && t.startedAt ? `<span class="lt" data-st="${dt(t.startedAt).getTime()}"><span></span></span>` : ''}</div></div>`; };
+  let edges = '', tags = '';
+  linked.forEach(t => deps(t).forEach(x => { const a = pos[x], b = pos[t.key];
+    const x1 = a.x+NW, y1 = a.y+NH/2, x2 = b.x, yb = b.y+NH/2, mx = (x1+x2)/2;
+    const red = by[x].status !== 'done' && t.status === 'waiting', dn = by[x].status === 'done';
+    edges += `<path data-e="${esc(x)}>${esc(t.key)}" d="M${x1},${y1} C${mx},${y1} ${mx},${yb} ${x2-7},${yb}" fill="none" stroke="var(${red?'--brick':dn?'--done':'--ink'})" stroke-width="${red?3:1.6}" ${dn?'stroke-dasharray="5 4"':''} marker-end="url(#m${red?'r':dn?'d':'k'})"/>`; }));
+  CONF.forEach((r, i) => { const [a, b] = r.tickets; let p = pos[a], q = pos[b];
+    if(p.y > q.y) [p, q] = [q, p];
+    const o = (i % 3)*8, G = (CW - NW)/2;
+    const xs = p.x + NW + G - 6 + o, ys = p.y + NH/2, yr = q.y - (RH - NH)/2 - o;
+    const left = q.x > 0;
+    const xe = left ? q.x - G + 6 - o : q.x + NW + G - 6 + o;
+    const ye = q.y + NH/2 + (left ? 0 : 10), xin = left ? q.x - 7 : q.x + NW + 7;
+    edges += `<path data-c="1" data-e="${esc(a)}>${esc(b)}" d="M${p.x+NW},${ys} H${xs} V${yr} H${xe} V${ye} H${xin}" fill="none" stroke="var(--conf)" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#mc)"/>`;
+    tags += `<span class="ctag" data-e="${esc(a)}>${esc(b)}" style="left:${(xs+xe)/2}px;top:${yr}px" title="${esc(r.text)}">衝突</span>`; });
+  W += G0;
+  const mk = (id, c) => `<marker id="m${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="var(${c})"/></marker>`;
+  root.innerHTML = `<div class="scroll"><div class="canvas" style="width:${W}px;height:${H}px">
+    ${linked.length ? `<h3 class="secl" style="top:0">依存でつながっているチケット（${linked.length}件）</h3>` : ''}
+    ${solo.length ? `<h3 class="secl" style="top:${y2}px">依存のないチケット（${solo.length}件）</h3>` : ''}
+    <svg width="${W}" height="${H}"><defs>${mk('k','--ink')}${mk('r','--brick')}${mk('d','--done')}${mk('c','--conf')}</defs>${edges}</svg>${T.map(card).join('')}${tags}</div></div>
+    <div class="legend"><span><i></i>依存（相手が進行中）</span><span><i class="r"></i>待たされている</span><span><i class="d"></i>解消済み</span><span><i style="border-top:2.5px dotted var(--conf)"></i>衝突（ラベルにマウスで理由）</span><span><span class="bw">障壁</span> 依存以外の理由で詰まっている</span><span><span style="color:var(--fresh);font-weight:700">緑の外枠・更新時刻</span> 直前のデイリー以降に更新</span><span>≈ はAIの見積もり</span></div>`;
+  applyHL = () => {
+    if(cur && !by[cur]) cur = null;
+    root.classList.toggle('dim', !!cur);
+    const s = cur ? related(cur, by, down, CONF) : new Set();
+    root.querySelectorAll('.card').forEach(x => x.classList.toggle('hl', s.has(x.dataset.k)));
+    root.querySelectorAll('svg path[data-e]').forEach(p => { const [a, b] = p.dataset.e.split('>'); p.classList.toggle('hl', p.dataset.c ? (a === cur || b === cur) : s.has(a) && s.has(b)); });
+    root.querySelectorAll('.ctag').forEach(t => { const [a, b] = t.dataset.e.split('>'); t.classList.toggle('hl', a === cur || b === cur); });
+    document.querySelectorAll('.kc').forEach(b => b.classList.toggle('on', b.dataset.k === cur));
+  };
+}
+
+// ---------- risks / proposals
+const KD = {conflict:['conf','衝突'], risk:['risk','リスク'], barrier:['','障壁']};
+function renderTeam(){
+  const rItem = r => { const k = KD[r.kind] || KD.risk;
+    return `<li class="it ${r.kind === 'conflict' ? 'conf' : ''}"><div class="hd2"><span class="kd ${k[0]}">${k[1]}</span>${(r.tickets || []).map(kc).join(r.kind === 'conflict' ? ' × ' : ' ')}</div>
+    <p>${esc(r.text)}${r.status === 'resolved' && r.resolvedNote ? ` → ${esc(r.resolvedNote)}` : ''}</p><div class="sub">検知 ${who(r.raisedBy)} ・ ${esc(stamp(r.raisedAt))}${isFresh(r.raisedAt) ? ' <span class="nw">デイリー後</span>' : ''}</div></li>`; };
+  const byAt = (a, b) => String(b.raisedAt || b.at).localeCompare(String(a.raisedAt || a.at));
+  const ro = S.risks.filter(r => r.status !== 'resolved').sort(byAt), rd = S.risks.filter(r => r.status === 'resolved').sort(byAt);
+  $('rc').textContent = `${ro.length}件`;
+  $('R').innerHTML = ro.length ? ro.map(rItem).join('') : '<li class="none">いまはありません</li>';
+  $('R2').innerHTML = rd.length ? `<details class="more"><summary>解決済み ${rd.length}件</summary><ul class="plain">${rd.map(rItem).join('')}</ul></details>` : '';
+  const PS = {open:'次のデイリーで扱う', adopted:'採用', declined:'見送り'};
+  const pItem = p => `<li class="it prop"><div class="hd2"><span class="kd l3">${esc(p.level || 'L3')}</span>${(p.tickets || []).map(kc).join(' ')}<span class="st2">${PS[p.status] || esc(p.status)}</span></div>
+    <p>${esc(p.text)}${p.closedNote ? ` → ${esc(p.closedNote)}` : ''}</p><div class="sub">提案 ${who(p.by)} ・ ${esc(stamp(p.at))}${isFresh(p.at) ? ' <span class="nw">デイリー後</span>' : ''}</div></li>`;
+  const po = S.props.filter(p => p.status === 'open').sort(byAt), pd = S.props.filter(p => p.status !== 'open').sort(byAt);
+  $('pc').textContent = `${po.length}件`;
+  $('P').innerHTML = po.length ? po.map(pItem).join('') : '<li class="none">いまはありません</li>';
+  $('P2').innerHTML = pd.length ? `<details class="more"><summary>デイリーで扱った提案 ${pd.length}件</summary><ul class="plain">${pd.map(pItem).join('')}</ul></details>` : '';
+}
+
+// ---------- members
+function renderMembers(){
+  const ids = S.sprint?.members?.length ? S.sprint.members : [...new Set(S.tickets.map(t => t.owner).filter(Boolean))];
+  const T = [...S.tickets].sort((a, b) => ORD.indexOf(a.status) - ORD.indexOf(b.status) || String(a.key).localeCompare(String(b.key)));
+  const rvs = t => { const r = t.reviewers || [], max = 3;
+    return `<div class="rvs">${r.slice(0, max).map(x => `<span title="@${esc(x.member)} がPRをレビュー（${RVL[x.state] || esc(x.state)}）">${av(x.member, 's22')}</span>`).join('')}${r.length > max ? `<span class="more" title="${esc(r.slice(max).map(x => `@${x.member}（${RVL[x.state] || x.state}）`).join('、'))}">+${r.length - max}</span>` : ''}</div>`; };
+  const strip = t => { const s = t.steps || [], at = t.status === 'done' ? s.length : Number(t.stepAt ?? -1);
+    return `<div class="steps" title="工程の型: ${esc(t.type || '')}">${s.map((x, i) => `<span class="sp ${i < at ? 'ok' : i === at ? 'now' : ''}">${esc(x)}</span>`).join('<span class="arrow"></span>')}</div>`; };
+  const hoLine = (id, t) => { const h = t.handoff; if(!h?.to) return '';
+    if(t.owner === id) return `<span>次 → ${av(h.to, 's16')} <b>@${esc(h.to)}</b>（${esc(h.when)}）${esc(h.what)}</span>`;
+    if(h.to === id) return `<span class="in">← ${av(t.owner, 's16')} @${esc(t.owner)} から受け取り予定（${esc(h.when)}）${esc(h.what)}</span>`;
+    return ''; };
+  const html = ids.map(id => {
+    const ls = [...T.filter(t => t.owner === id).map(t => ({t, role: null})), ...T.filter(t => t.ball === id && t.owner !== id).map(t => ({t, role: '人レビュー'}))];
+    const incoming = T.filter(t => t.handoff?.to === id && t.owner !== id && !ls.some(l => l.t.key === t.key));
+    const m = S.members.find(x => x.id === id);
+    const nd = m?.noteDate ? new Date(m.noteDate + 'T00:00:00') : null;
+    return `<div class="mrow"><div><div class="who">${av(id, 's40')}<div><b>@${esc(id)}</b><span class="sub">${ls.filter(l => !['done','pending'].includes(l.t.status)).length}件が進行中</span></div></div>
+      ${m?.note ? `<div class="memo"><span>${nd ? md(nd) + ' ' : ''}デイリーより</span>${esc(m.note)}</div>` : ''}</div>
+      <div>${ls.map(({t, role}) => { const ho = hoLine(id, t);
+        return `<div class="tl ${['done','pending'].includes(t.status) ? 'gone' : ''}"><div class="nm"><div><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.key)}</a>${role ? `<span class="role">${role} @${esc(t.owner)}</span>` : ''}</div><div class="t2" title="${esc(t.title)}">${esc(t.title)}</div></div>
+          <span class="lb ${esc(t.status)}">${LB[t.status] || esc(t.status)}</span>${strip(t)}${rvs(t)}${ho ? `<div class="ho">${ho}</div>` : ''}</div>`; }).join('') || '<div class="none">担当チケットはありません</div>'}
+        ${incoming.map(t => `<div class="tl"><div class="ho">${hoLine(id, t)}（${esc(t.key)}）</div></div>`).join('')}</div></div>`; }).join('');
+  $('M').innerHTML = html || '<div class="none">メンバーがまだいません。</div>';
+}
+
+// ---------- decisions
+function renderDecisions(){
+  const SRC = {planning:'スプリントプランニング', daily:'デイリー', review:'スプリントレビュー'};
+  const g = {};
+  [...S.decisions].sort((a, b) => String(b.at).localeCompare(String(a.at))).forEach(d => { const k = d.date || ymd(dt(d.at)); (g[k] ||= []).push(d); });
+  const keys = Object.keys(g).sort().reverse();
+  $('D').innerHTML = keys.length ? keys.map(k => { const d = new Date(k + 'T00:00:00'); const srcs = [...new Set(g[k].map(x => SRC[x.source] || x.source))].join('・');
+    return `<div class="dday"><h4>${mdw(d)}<span>${esc(srcs)}</span></h4><ul>${g[k].map(x => `<li>${esc(x.text)}${(x.tickets || []).map(kc).join('')}</li>`).join('')}</ul></div>`; }).join('')
+    : '<div class="none">まだありません</div>';
+}
+
+// ---------- log
+function renderLog(){
+  const all = [...S.log].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const L = all.slice(0, 20);
+  if(!L.length){ $('LG').innerHTML = ''; return; }
+  const D = lastDaily();
+  const after = L.filter(l => !D || dt(l.at) > D);
+  const last = L[0];
+  const cnt = !D ? `<span class="cnt">デイリー前の更新 ${after.length}件</span>`
+    : after.length ? `<span class="cnt n">直前のデイリー（${md(D)} ${hm(D)}）以降 ${after.length}件</span>`
+    : `<span class="cnt">直前のデイリー（${md(D)} ${hm(D)}）以降の更新はまだありません</span>`;
+  const diffT = ch => `<table class="df">${ch.map(c => `<tr><td>${esc(c.target)}</td><td class="f">${esc(c.field)}</td><td>${c.before == null || c.before === '' || c.before === '—' ? '' : `<s>${esc(c.before)}</s> → `}<span class="to">${esc(c.after)}</span></td></tr>`).join('')}</table>`;
+  const newestDaily = L.find(l => l.cmd === 'daily');
+  const entry = l => { const ch = l.changes || [], isNew = after.includes(l), full = !after.length && l === newestDaily;
+    return `<div class="le ${isNew ? 'n' : ''}"><time>${hm(dt(l.at))}</time><div>
+    <div>${who(l.by)}${l.cmd ? `<span class="cmd">/sprint-sync ${esc(l.cmd)}</span>` : ''}</div><div>${esc(l.why)}</div>
+    ${full || ch.length <= 3 ? diffT(ch) : `${diffT(ch.slice(0, 3))}<details class="dm"><summary>ほか${ch.length - 3}件の変更</summary>${diffT(ch.slice(3))}</details>`}</div></div>`; };
+  const days = []; L.forEach(l => { const k = ymd(dt(l.at)); let g = days.find(x => x.k === k); if(!g) days.push(g = {k, ls: []}); g.ls.push(l); });
+  let bound = false;
+  const body = days.map(g => `<div class="lday">${mdw(new Date(g.k + 'T00:00:00'))}</div>${g.ls.map(l => {
+    let pre = ''; if(D && !after.includes(l) && !bound && after.length){ bound = true; pre = '<div class="bound">ここから上が直前のデイリー以降</div>'; }
+    return pre + entry(l); }).join('')}`).join('');
+  const wasOpen = $('LG').querySelector('details.log')?.open;
+  $('LG').innerHTML = `<details class="log" ${wasOpen ? 'open' : ''}><summary><b>更新履歴</b>${cnt}<span class="la">最新 ${esc(stamp(last.at))} ${who(last.by)}「${esc(last.why)}」</span></summary>
+    <div class="lbody">${body}${all.length > 20 ? `<div class="none">これより前の${all.length - 20}件は、AIに聞くと確認できます。</div>` : ''}</div></details>`;
+}
+
+// ---------- lead time
+const fmt = ms => { const h = Math.floor(Math.max(0, ms)/3600000); return h < 1 ? '<1h' : h < 24 ? `${h}h` : `${Math.floor(h/24)}d ${h%24}h`; };
+const since = st => { const d = new Date(st); return `${md(d)} ${d.getHours()}時から開始（リードタイム）`; };
+const tick = () => document.querySelectorAll('.lt[data-st]').forEach(e => { const st = Number(e.dataset.st); e.lastElementChild.textContent = fmt(Date.now() - st); e.title = since(st); });
+setInterval(() => { tick(); }, 15000);
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('.kc'); if(b){ setHL(b.dataset.k); return; }
+  if(e.target.closest('a')) return;
+  const c = e.target.closest('#A .card'); if(c) setHL(c.dataset.k);
+});
+
+let got = false, raf = 0;
+function render(){
+  if(raf) return;
+  raf = requestAnimationFrame(() => { raf = 0;
+    if(!S.sprint) return;
+    if(!got){ got = true; $('state').hidden = true; $('body').hidden = false; }
+    if(S.sprint.state === 'closed'){ renderHeader(); $('body').hidden = true; $('state').hidden = false;
+      $('state').textContent = 'このスプリントはクローズされています。次のスプリントは /sprint-sync open で始めます。'; return; }
+    $('body').hidden = false; $('state').hidden = true;
+    renderHeader(); renderMap(); renderTeam(); renderMembers(); renderDecisions(); renderLog(); applyHL(); tick();
+  });
+}
+
+const timer = setTimeout(() => { if(!got) $('state').textContent = 'データにまだ接続できません。しばらくしてから開き直してください。まだスプリントを始めていない場合は /sprint-sync open を実行してください。'; }, 10000);
+claude.use('db').then(db => {
+  if(!db){ clearTimeout(timer); $('state').textContent = 'このビューではデータベースを使えません（サインインが必要です）。'; return; }
+  const fail = e => { clearTimeout(timer); $('state').hidden = false; $('state').textContent = 'データを読み込めませんでした: ' + (e?.code || e?.message || ''); };
+  const all = snap => snap.docs.map(d => ({id: d.id, ...d.data()}));
+  db.doc('sprint/current').onSnapshot(s => { if(s.exists){ clearTimeout(timer); S.sprint = s.data(); render(); } }, fail);
+  [['tickets','tickets'], ['members','members'], ['roster','roster'], ['risks','risks'], ['proposals','props'], ['decisions','decisions'], ['log','log']]
+    .forEach(([c, k]) => db.collection(c).onSnapshot(s => { S[k] = all(s); render(); }, fail));
+});
+}
+</script>
+</body>
+</html>
