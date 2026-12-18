@@ -1,12 +1,12 @@
 ---
 name: sprint-sync
-description: Telepathia（スプリント揮発ボード。チーム共有の Claude Artifact）を読み書きする。設定済みの Jira プロジェクトのチケットで作業を始めるとき、チケットの状態が変わったとき（着手・PR作成・マージ・レビュー・依存待ち・新しい依存や衝突の発見・受け渡し予定の変更）、セッションを終えるとき、デイリーやスプリントの開始・終了のときに使う。
-argument-hint: "[update | daily <Notion URL> | open <Jiraキー> | close | rebuild <Jiraキー> | install <Jiraキー> <ボードURL> | member add [Slack名]]"
+description: Telepathia（スプリント揮発ボード。チーム共有の Claude Artifact）を読み書きする。設定済みの Jira プロジェクトのチケットで作業を始めるとき、チケットの状態が変わったとき（着手・PR作成・マージ・レビュー・依存待ち・新しい依存や衝突の発見・受け渡し予定の変更）、セッションを終えるとき、議事録や Slack の URL を取り込むとき、デイリーやスプリントの開始・終了のときに使う。
+argument-hint: "[<URL …> | update | daily <Notion URL> | open <Jiraキー> | close | rebuild <Jiraキー> | install <Jiraキー> <ボードURL> | member add [Slack名]]"
 ---
 
 # sprint-sync
 
-チームのスプリント中の**揮発情報**（依存・衝突・障壁・進捗・受け渡し・決まったこと）を、人とメンバー全員の AI が同じボードで共有するためのスキル。正式なチケット状態は Jira、恒久的な決定は Design Doc / ADR / PRD に置き、ボードにはスプリントが終われば消してよいものだけを置く。
+チームのスプリント中の**揮発情報**（依存・衝突・障壁・進捗・受け渡し・議論したこと）を、人とメンバー全員の AI が同じボードで共有するためのスキル。正式なチケット状態は Jira、恒久的な決定は Design Doc / ADR / PRD に置き、ボードにはスプリントが終われば消してよいものだけを置く。
 
 ## 最初に必ずすること
 
@@ -16,13 +16,14 @@ argument-hint: "[update | daily <Notion URL> | open <Jiraキー> | close | rebui
 
 ## サブコマンド
 
-引数の最初の語で分ける。手順はそれぞれのファイルにある。読んでから実行する。
+引数の最初の語で分ける。最初の語が URL なら引数なしと同じ扱いで、URL を取り込む。手順はそれぞれのファイルにある。読んでから実行する。
 
 | 引数 | いつ | 手順 |
 |---|---|---|
-| （なし） | セッション開始。ボードを読んで自分に関係する部分を要約する。書き込まない | [reference/read.md](reference/read.md) |
+| （なし） | セッション開始。Jira のスプリントと PR の最新状態を取り込み、差分だけを書いて（`db_write` 1回＋`log` 1件）、自分に関係する部分を要約する | [reference/read.md](reference/read.md) |
+| `<URL …>` | 引数なしと同じことに加えて、URL の中身を取り込む。Notion の朝会議事録・その他の Notion ページ・Slack のスレッド・Slack のチャンネル（直近24時間） | [reference/read.md](reference/read.md)、[reference/daily.md](reference/daily.md) |
 | `update` | 状態が変わったとき・デイリー前・セッション終了時 | [reference/update.md](reference/update.md) |
-| `daily <Notion URL>` | デイリーの後。ファシリテーターが1回だけ実行 | [reference/daily.md](reference/daily.md) |
+| `daily <Notion URL>` | デイリーの後。「これは朝会議事録」と明示して取り込む。ファシリテーターが1回だけ実行 | [reference/daily.md](reference/daily.md) |
 | `open <Jiraキー> [Notion URL …]` | スプリント開始時。SM かチーフが実行 | [reference/open.md](reference/open.md) |
 | `close` | スプリント終了時。昇格チェックリストの後でデータを消す | [reference/close.md](reference/close.md) |
 | `rebuild <Jiraキー>` | ボードが壊れたときに作り直す | [reference/rebuild.md](reference/rebuild.md) |
@@ -41,8 +42,8 @@ argument-hint: "[update | daily <Notion URL> | open <Jiraキー> | close | rebui
 
 - ボード: `claude-artifacts` MCP の `db_get` / `db_list` / `db_query` / `db_write`、作成時は `publish_files` と `declare_capabilities`
 - Jira: Atlassian MCP（`searchJiraIssuesUsingJql` など）
-- デイリーの文字起こし: Notion MCP
-- アイコンとメンバー情報: Slack MCP
+- 議事録・Notion ページ: Notion MCP
+- アイコンとメンバー情報、Slack のスレッドとチャンネル: Slack MCP
 - PR とレビュー: `gh` CLI
 
 どれかが使えないときは、その部分を飛ばしたことを出力の理由行に書いて先に進む。推測で埋めない。

@@ -9,14 +9,14 @@
 
    | # | 項目 | AI が拾う候補 |
    |---|---|---|
-   | 1 | 恒久的に残すべき決定を Design Doc / ADR / PRD に移した | `decisions` のうち、仕様・設計・方針に関わるもの |
+   | 1 | 恒久的に残すべき情報を、AI が読める恒久的な場所（CLAUDE.md・rules、コードのコメント、ADR、PRD・Design Doc など）に移した | `decisions` のうち `persist.status` が `open` のもの。`kind`（ルール・仕様・歴史的経緯・設計方針）・`why`（残す理由）・`where`（残す場所）を示す。`recorded`（記録済み）と `declined`（見送り）は済み・見送りとして `note` と一緒に並べる |
    | 2 | 未解決のリスク・障壁・衝突を Jira（チケットかコメント）に移した | `risks` の `open` 全件 |
-   | 3 | 未完了・ペンディングのチケットの扱い（持ち越し・バックログ戻し）を Jira に反映した | `status` が `done` 以外のチケット |
+   | 3 | 未完了・ペンディングのチケットの扱い（持ち越し・バックログ戻し）を Jira に反映した | `status` が `done` と `dropped` 以外のチケット |
    | 4 | チームの約束事になる採用済みの提案を、ワーキングアグリーメントに移した | `proposals` の `adopted` |
    | 5 | ボードの運用で気づいたことをレトロに出し、評価シートを記入した | — |
 
-3. 候補を表で出し、**項目ごとに人の確認を取る**（AskUserQuestion などで1項目ずつ「済み」を選んでもらう）。移す作業そのものは人が行う。頼まれたら AI が下書きを作る。
+3. 候補を表で出し、**項目ごとに人の確認を取る**（AskUserQuestion などで1項目ずつ「済み」を選んでもらう）。移す作業そのものは人が行う。頼まれたら AI が下書きを作る。項目1は1件ずつ、記録したなら `persist.status: recorded` と `note` に記録先、残さないと決めたなら `declined` と `note` に見送りの理由を書く（`log` も残す）。`open` が残っているあいだは項目1を「済み」にしない。
 4. 5項目すべてが「済み」になったら、最後にもう一度「ボードのデータを消します。よろしいですか」と確認する。「済み」にならない項目があれば止める。
-5. **消す**: `tickets` / `members` / `risks` / `proposals` / `decisions` / `log` の全ドキュメントを `delete`（`ifVersion` 付き）。50 op ずつ送り、間を2秒あける。`roster` は消さない。
+5. **消す**: `tickets` / `members` / `risks` / `proposals` / `decisions` / `log` の全ドキュメントを `delete`（`ifVersion` 付き）。50 op ずつ送り、間を2秒あける。`roster` と `settings/team` は消さない。
 6. `sprint/current` を `set` で `{ "state": "closed", "project": …, "name": …, "closedAt": …, "updatedAt": …, "updatedBy": … }` にする。
 7. 出力する: 消した件数をコレクションごとに表にし、次のスプリントは `/sprint-sync open <Jiraキー>` で始めることを伝える。

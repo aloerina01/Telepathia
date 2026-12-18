@@ -2,18 +2,21 @@
 
 ## 書いてよい範囲
 
-| 対象 | 自分の人の AI | 他の人の AI | `/sprint-sync daily` |
+| 対象 | 自分の人の AI | 他の人の AI | URL の取り込み（`daily` を含む） |
 |---|---|---|---|
-| 自分の人が担当のチケット | すべてのフィールド | — | `status: pending`、`handoff` |
-| 他の人が担当のチケット | 書かない。問題は `risks` へ（L1） | — | 同上 |
-| 他の人のチケットをレビューしたとき | `reviewers` と `ball` だけ | — | — |
+| 自分の人が担当のチケット | すべてのフィールド | Jira・GitHub の事実だけ | `status: pending`、`handoff` |
+| 他の人が担当のチケット | Jira・GitHub の事実だけ。問題は `risks` へ（L1） | — | 同上 |
+| 他の人のチケットをレビューしたとき | `ball`（レビューは PR の事実として書く） | — | — |
 | `members/{自分}` | 書かない（`daily` が書く） | — | すべて |
 | `risks` | 追加、解消条件を満たしたものの `resolved` 化 | 同左 | 同左 |
 | `proposals` | 追加（L3） | 同左 | `adopted` / `declined` で閉じる |
-| `decisions` | 書かない | — | 追加 |
-| `sprint/current` | Jira とずれた `goal`・期間の修正、`updatedAt` | 同左 | `lastDailyAt`、`members` |
-| `roster` | 自分の行（`member add`） | — | — |
+| `decisions` | 作業中に確認した事実の追加（`source: work`） | 同左 | 追加 |
+| `sprint/current` | Jira とずれた `goal`・期間の修正、`updatedAt` | 同左 | `lastDailyAt`（朝会議事録のときだけ）、`members` |
+| `settings/team` | 書かない | — | 置き場所が明確に述べられたときだけ |
+| `roster` | 自分の行（`member add`）、空の `githubLogin` の推測 | 同左（推測だけ） | — |
 
+- **Jira・GitHub の事実**は、担当者に関係なく、どのメンバーの AI が書いてもよい: `status`、`startedAt`、`prs`（PR ごとの `reviewers` を含む）、推測した `githubLogin`。取り方は `facts.md` に従う。
+- **判断の項目**は担当者の AI だけが書く: `type`・`steps`・`stepAt`、`progress`・`progressEstimated`、`ball`（レビューしたときを除く）、`dependsOn` の追加、その他のメモなど。
 - スコープの変更（チケットの追加・削除・持ち越し）は人が Jira で行う。ボードには Jira の結果を反映するだけ。
 - 書き込みに人の承認は要らない。そのかわり、どの書き込みにも `updatedBy` を入れ、`log` を残し、「更新しました」を出力する（`output-format.md`）。
 
@@ -21,7 +24,7 @@
 
 | レベル | 内容 | 置き場所 | 事前確認 |
 |---|---|---|---|
-| **L0 反映** | 自分の範囲の事実の更新（状態・工程・進捗・PR・依存待ち） | ボード＋「更新しました」 | 不要 |
+| **L0 反映** | Jira・GitHub の事実と、自分の範囲の更新（状態・工程・進捗・PR・依存待ち） | ボード＋「更新しました」 | 不要 |
 | **L1 記録** | 見つけた事実（衝突・障壁・リスク） | `risks` | 不要 |
 | **L2 提案** | 自分の人への提案（作業順の入れ替え、モックの先出しなど） | セッション内の出力だけ | 条件つき |
 | **L3 提案** | チームやスコープへの提案 | `proposals`（次のデイリーで扱う） | 条件つき |

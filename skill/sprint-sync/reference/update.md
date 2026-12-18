@@ -1,6 +1,6 @@
 # `/sprint-sync update`: 自分の範囲を更新する
 
-自分の人の担当チケット（と、レビューしたチケットの `reviewers` / `ball`）を、事実に合わせて更新する。
+自分の人の担当チケット（と、レビューしたチケットの `prs` / `ball`）を、事実に合わせて更新する。
 
 ## 手順
 
@@ -11,9 +11,10 @@
    - `status`（`data-model.md` の表に従う。`waiting` は「`dependsOn` に未完了があって進めない」ときに付け、解けたら外す。`pending` は付けない）
    - `type` と `steps`（未設定なら `step-templates.md` で選ぶ）、`stepAt`
    - `progress` と `progressEstimated`
-   - `startedAt`（初めて `doing` になったときだけ入れる。以後は変えない）
-   - `prs`、`reviewers`、`ball`
+   - `startedAt`（初めて `doing` になったときだけ入れる。`review` に移っても消さない。以後は変えない）
+   - `prs`（PR ごとの `reviewers` を含む。`facts.md`）、`ball`
    - `dependsOn`（作業中に新しく分かった依存を足す）
+   - 議論したこと（下の「作業中に分かった事実」）
 5. **チームへの影響を確かめる**:
    - 自分の PR と、他のオープン PR とで衝突がないか（`facts.md`）。あれば `risks` に追加（L1）。
    - `open` の `risks` の `resolveWhen` が満たされていないか。満たされていれば `resolved` にし、`resolvedNote` に何で解けたかを書く。
@@ -24,12 +25,21 @@
 
 ## 他の人の PR をレビューしたとき
 
-レビューを提出した後に実行する。相手のチケットには `reviewers` と `ball` だけを書く。
+レビューを提出した後に実行する。相手のチケットには `prs` と `ball` だけを書く。
 
-- `reviewers` に自分の人の最新のレビューを入れる（`approved` / `changes` / `commented`）。
+- レビューした PR の `reviewers` を、`facts.md` の手順で取り直す（自分の人の最新のレビューが `approved` / `changes` / `commented` で入る）。チケット直下の `reviewers` には書かない。
 - 修正依頼なら `ball` を担当者に戻す（担当者と同じなら `ball` を消す）。承認で、他に待っているレビューがなければ `ball` を消す。
 - 進捗・工程・状態は書かない。担当者の AI が次の `update` で反映する。
 - 相手のチケットに問題を見つけたら `risks` に記録する。
+
+## 作業中に分かった事実
+
+コードを調べるなど、作業の中で残す価値のある事実（仕様・制約・経緯など）が分かったら、`decisions`（議論したこと）に1件足す。
+
+- `source: "work"`、`date` は今日、`tickets` はそのチケット。
+- `ref` はチケットか PR（`{ "label": "PAY-202", "url": <チケットの URL> }` や `{ "label": "org/app#812", "url": <PR の URL> }`）。
+- `persist` は `daily.md` の4と同じ基準で付ける（AI が今後まちがえないために要るか）。
+- 出力の項目名は「議論したこと」。
 
 ## デイリー前の更新
 
