@@ -38,7 +38,7 @@
 
 - `source: "work"`、`date` は今日、`tickets` はそのチケット。
 - `ref` はチケットか PR（`{ "label": "PAY-202", "url": <チケットの URL> }` や `{ "label": "org/app#812", "url": <PR の URL> }`）。
-- `persist` は `daily.md` の4と同じ基準で付ける（AI が今後まちがえないために要るか）。
+- `persist` は `daily.md` の3と同じ基準で付ける（AI が今後まちがえないために要るか）。
 - 出力の項目名は「議論したこと」。
 
 ## デイリー前の更新

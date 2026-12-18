@@ -11,7 +11,7 @@
 | `risks` | 追加、解消条件を満たしたものの `resolved` 化 | 同左 | 同左 |
 | `proposals` | 追加（L3） | 同左 | `adopted` / `declined` で閉じる |
 | `decisions` | 作業中に確認した事実の追加（`source: work`） | 同左 | 追加 |
-| `sprint/current` | Jira とずれた `goal`・期間の修正、`updatedAt` | 同左 | `lastDailyAt`（朝会議事録のときだけ）、`members` |
+| `sprint/current` | Jira とずれた `goal`・期間の修正、`updatedAt` | 同左 | `lastDailyAt`（`daily` のときだけ）、`members` |
 | `settings/team` | 書かない | — | 置き場所が明確に述べられたときだけ |
 | `roster` | 自分の行（`member add`）、空の `githubLogin` の推測 | 同左（推測だけ） | — |
 

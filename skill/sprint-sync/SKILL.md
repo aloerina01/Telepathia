@@ -21,11 +21,11 @@ argument-hint: "[<URL …> | update | daily <Notion URL> | open <Jiraキー> | c
 | 引数 | いつ | 手順 |
 |---|---|---|
 | （なし） | セッション開始。Jira のスプリントと PR の最新状態を取り込み、差分だけを書いて（`db_write` 1回＋`log` 1件）、自分に関係する部分を要約する | [reference/read.md](reference/read.md) |
-| `<URL …>` | 引数なしと同じことに加えて、URL の中身を取り込む。Notion の朝会議事録・その他の Notion ページ・Slack のスレッド・Slack のチャンネル（直近24時間） | [reference/read.md](reference/read.md)、[reference/daily.md](reference/daily.md) |
+| `<URL …>` | 引数なしと同じことに加えて、URL の中身を取り込む。Notion のページ（議事録など）・Slack のスレッド・Slack のチャンネル（直近24時間） | [reference/read.md](reference/read.md)、[reference/daily.md](reference/daily.md) |
 | `update` | 状態が変わったとき・デイリー前・セッション終了時 | [reference/update.md](reference/update.md) |
-| `daily <Notion URL>` | デイリーの後。「これは朝会議事録」と明示して取り込む。ファシリテーターが1回だけ実行 | [reference/daily.md](reference/daily.md) |
+| `daily <Notion URL>` | デイリーの後。渡した URL を朝会議事録として取り込み、「直前のデイリー」の時刻を更新する。ファシリテーターが1回だけ実行 | [reference/daily.md](reference/daily.md) |
 | `open <Jiraキー> [Notion URL …]` | スプリント開始時。SM かチーフが実行 | [reference/open.md](reference/open.md) |
-| `close` | スプリント終了時。昇格チェックリストの後でデータを消す | [reference/close.md](reference/close.md) |
+| `close` | スプリント終了時。データを消し、済んでいない昇格チェックリストを出力する | [reference/close.md](reference/close.md) |
 | `rebuild <Jiraキー>` | ボードが壊れたときに作り直す | [reference/rebuild.md](reference/rebuild.md) |
 | `install <Jiraキー> <ボードURL>` | 各メンバーが最初に1回。リポジトリごとにも1回 | [reference/install.md](reference/install.md) |
 | `member add [Slack名]` | 自分（または他の人）を roster に登録 | [reference/member-add.md](reference/member-add.md) |
