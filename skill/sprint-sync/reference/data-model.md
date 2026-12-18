@@ -20,9 +20,10 @@
 | `members/{roster id}` | close で消す | デイリーで出た一言メモ |
 | `risks/{id}` | close で消す | 衝突・障壁・リスク（L1） |
 | `proposals/{id}` | close で消す | チームへの提案（L3） |
-| `decisions/{id}` | close で消す | 決まったこと |
+| `decisions/{id}` | close で消す | 議論したこと |
 | `log/{id}` | close で消す | 更新履歴 |
 | `roster/{roster id}` | **消さない**（rebuild でも引き継ぐ） | 人の対応表 |
+| `settings/team` | **消さない**（rebuild でも引き継ぐ） | チームの設定（情報の種類ごとの置き場所など） |
 
 ## `sprint/current`
 
@@ -38,13 +39,13 @@
   "end": "2026-12-23T15:23:35+09:00",
   "days": ["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"],
   "members": ["aoki", "inoue", "ueda", "eto", "kato"],   // メンバー欄の並び順
-  "lastDailyAt": "2026-12-17T09:45:00+09:00",            // 直前の /sprint-sync daily の実行時刻。未実施は null
+  "lastDailyAt": "2026-12-17T09:45:00+09:00",            // 直前に `/sprint-sync daily` を実行した時刻。未実施は null
   "updatedAt": "…", "updatedBy": { "member": "eto", "kind": "ai" }
 }
 ```
 
 - `days` は `start` の日付から `end` の日付まで、土日を除いた日付。祝日は扱わない。
-- `goal` と期間は Jira が正。`open` / `daily` / `update` のたびに Jira と食い違っていたら Jira に合わせる。
+- `goal` と期間は Jira が正。`open` / 引数なし / `daily` / `update` のたびに Jira と食い違っていたら Jira に合わせる。
 
 ## `tickets/{Jiraキー}`
 
@@ -53,7 +54,7 @@
   "key": "PAY-202",
   "title": "承認ワークフローAPIの実装",
   "url": "https://example.atlassian.net/browse/PAY-202",
-  "status": "doing",            // todo | doing | review | done | devin | waiting | pending
+  "status": "doing",            // todo | doing | review | done | devin | waiting | pending | dropped
   "type": "impl",               // 工程の型。step-templates.md
   "steps": ["設計", "実装", "動作確認", "AIレビュー", "人レビュー", "修正"],
   "stepAt": 2,                  // いまの工程の添字。未着手は -1、完了は steps.length
@@ -62,13 +63,25 @@
   "owner": "aoki",              // Jira 担当者。未割り当ては null
   "ball": null,                 // 担当者以外が次に動く必要があるときだけ、その人
   "dependsOn": ["PAY-201"],     // このチケットが待つチケット
-  "startedAt": "2026-12-15T09:20:00+09:00",   // 最初に doing になった時刻。リードタイムの起点
-  "prs": [{ "repo": "org/app", "number": 812, "url": "…", "state": "open" }],
-  "reviewers": [{ "member": "aoki", "state": "changes", "at": "…" }],  // approved | changes | commented
+  "startedAt": "2026-12-15T09:20:00+09:00",   // 最初に doing になった時刻。リードタイムの起点。review に移っても残す
+  "prs": [{
+    "repo": "org/app", "number": 812, "url": "…",
+    "state": "open",            // open | draft | merged | closed
+    "isDraft": false,
+    "title": "承認ワークフローAPIを追加",
+    "reviewers": [              // レビューを提出した人だけ。approved | changes | commented
+      { "member": "aoki", "state": "changes" },
+      { "login": "outside-dev", "state": "commented" }
+    ]
+  }],
   "handoff": { "to": "ueda", "when": "木 午前", "what": "承認APIのエンドポイント確定版" },  // デイリーで明確に話されたときだけ
   "updatedAt": "…", "updatedBy": { "member": "aoki", "kind": "ai" }
 }
 ```
+
+- `prs` はチケットに紐づく PR 全件。ドラフトは `isDraft` が true で `state` が `open` のもの（ボードでは draft と表示）。
+- `reviewers` の `member` は roster の id。roster の `githubLogin` に当たらない人は、落とさずに GitHub の login を `login` に入れる（ボードでは丸い頭文字で表示）。
+- チケット直下の `reviewers`（`[{ "member", "state", "at" }]`）は廃止。古いデータの形で、どの PR にも `reviewers` がないときだけボードが表示する。新しく書くときは PR ごとの `reviewers` に入れる。
 
 状態の決め方:
 
@@ -80,7 +93,8 @@
 | `done` 完了 | Jira のステータスカテゴリが「完了」、または紐づく PR がすべてマージ済みでチケットの作業が終わった |
 | `devin` Devin実行中 | 実装を Devin に渡して、Devin が作業中 |
 | `waiting` 依存作業待ち | `dependsOn` に未完了のチケットがあり、それがないと先に進めない。AI が自動で付け、待ちが解けたら自動で外す |
-| `pending` ペンディング | **デイリーの文字起こしで、人がペンディングと判断したことが明確なときだけ**。付け忘れは許容するが、誤って付けてはいけない |
+| `pending` ペンディング | **取り込んだ議事録や Slack で、人がペンディングと判断したことが明確なときだけ**。付け忘れは許容するが、誤って付けてはいけない |
+| `dropped` 取り下げ | Jira の解決状況が「declined」（ステータスカテゴリは「完了」）。ボードでは完了と同じく終わったものとして扱う（依存の矢印、工程、進行中の件数） |
 
 ## `members/{roster id}`
 
@@ -88,7 +102,7 @@
 { "note": "明日（木）の午後は不在", "noteDate": "2026-12-16", "updatedAt": "…", "updatedBy": { … } }
 ```
 
-`/sprint-sync daily` が毎回すべて書き直す。その日のデイリーで明確に話されなかった人は `note` を消す。キャパシティの数値は持たない。
+`/sprint-sync daily` のたびにすべて書き直す。その日のデイリーで明確に話されなかった人は `note` を消す。キャパシティの数値は持たない。
 
 ## `risks/{id}`
 
@@ -123,15 +137,51 @@
 }
 ```
 
-`open` → `adopted` / `declined` に変えるのは `/sprint-sync daily` だけ。採用したら `decisions` にも1件加える。
+`open` → `adopted` / `declined` に変えるのは URL の取り込み（`daily` を含む）だけ。出どころが朝会議事録でも Slack でもよい。採用したら `decisions` にも1件加える。
 
-## `decisions/{id}`
+## `decisions/{id}`（議論したこと）
+
+コレクション名は `decisions` のまま、ボードとドキュメントでは「議論したこと」と呼ぶ。
 
 ```json
-{ "date": "2026-12-16", "source": "daily", "text": "…", "tickets": ["PAY-203"], "at": "…", "updatedBy": { … } }
+{
+  "date": "2026-12-16",
+  "source": "daily",            // planning | daily | review | meeting | slack | work
+  "text": "承認の差し戻しは、申請者に戻さず直前の承認者に戻す。",
+  "tickets": ["PAY-203"],
+  "ref": { "label": "12/16 デイリー議事録", "url": "https://www.notion.so/…" },   // 出どころ。url は省略可
+  "persist": {                  // 恒久的に残すべき情報のときだけ
+    "kind": "spec",             // rule ルール | spec 仕様 | history 歴史的経緯 | design 設計方針
+    "why": "差し戻し先を申請者と思い込んだ実装をAIが繰り返さないため",
+    "where": "PRDかDesign Docの該当節等",
+    "status": "open",           // open | recorded 記録済み | declined 見送り
+    "note": null                // recorded なら記録先、declined なら見送りの理由
+  },
+  "at": "…", "updatedBy": { … }
+}
 ```
 
-`source` は `planning` | `daily` | `review`。スプリント中は消さない。
+- `source` の表示名: `planning` スプリントプランニング、`daily` デイリー、`review` スプリントレビュー、`meeting` 臨時ミーティング、`slack` Slack、`work` 作業中に確認。
+- `persist` がないものは**揮発情報**で、close で消える。`persist` があるものは、AI が今後まちがえないよう恒久的な場所に残すべき情報で、close の昇格チェックリストの候補になる。
+- `persist` の付け方と `why` / `where` の書き方は `daily.md` にある。
+- スプリント中は消さない。
+
+## `settings/team`
+
+```json
+{
+  "places": {                   // 情報の種類ごとに、チームが置いている場所
+    "rule": "リポジトリの CLAUDE.md",
+    "spec": "Notion の PRD",
+    "history": null,
+    "design": "docs/adr"
+  },
+  "updatedAt": "…", "updatedBy": { … }
+}
+```
+
+- チーム単位の設定。close でも消さない。
+- 置き場所は、取り込んだ議事録や Slack で明確に述べられたときだけ書く（`daily.md`）。分からない種類は `null`。
 
 ## `log/{id}`
 
@@ -159,6 +209,7 @@
   "slackId": "U0123ABCD",
   "githubEmail": "aoki@example.com",
   "githubLogin": "aoki-gh",
+  "githubLoginSource": "inferred",       // AI が推測したときだけ "inferred"。member add で登録したときは消すか "registered"
   "jiraEmail": "aoki@example.com",
   "avatar": "data:image/png;base64,…",   // 取れなければ null（頭文字で表示）
   "updatedAt": "…", "updatedBy": { … }
@@ -167,4 +218,5 @@
 
 - AI は自分の人を `git config user.email` → `githubEmail` で特定する。見つからなければ `/sprint-sync member add` を案内する。
 - PR のレビュワーは `githubLogin` で、Jira の担当者は `jiraEmail` で roster に引き当てる。
+- `githubLogin` が空の人は、AI が Jira の担当者と PR の作成者から推測して埋め、`githubLoginSource: "inferred"` を付ける（`facts.md`）。`member add` で登録した値が常に優先で、推測で上書きしない。
 - ページの CSP が外部画像を読み込めないため、アイコンは data URI で埋め込む。1件 20KB 以内を目安にする。
