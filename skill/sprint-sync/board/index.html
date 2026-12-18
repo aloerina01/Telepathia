@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Telepathia（スプリント揮発ボード）</title>
-<meta name="claude:search" content="スクラムチームがスプリント中だけ使う揮発情報のボード。スプリントゴールと残り営業日、チケットの依存関係マップ、衝突・障壁・リスクとチームへの提案、メンバーごとの作業工程、決まったこと、更新履歴を一画面に並べる。人と各メンバーのAIエージェントが同じデータを読み書きする。">
+<meta name="claude:search" content="スクラムチームがスプリント中だけ使う揮発情報のボード。スプリントゴールと残り営業日、チケットの依存関係マップ、衝突・障壁・リスクとチームへの提案、メンバーごとの作業工程、議論したこと（揮発情報と恒久的に残すべき情報）、更新履歴を一画面に並べる。人と各メンバーのAIエージェントが同じデータを読み書きする。">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
@@ -49,7 +49,7 @@ span.av{background:var(--soft);color:var(--ink);font-size:11px;font-weight:700;t
 .days.long span b{font-size:13px}
 .days span.past{background:#2b2723;color:#6f6961;border-color:#2b2723}
 .days span.today{border:2px solid var(--hdink);color:var(--hdink);padding:2px 0}
-.days span.wk{margin-left:8px}
+.days span.wkgap{margin-left:8px}
 .rem{font-size:14px;color:var(--hdmute)}.rem b{font-size:20px;color:var(--hdink);margin-right:4px}
 .hmeta{display:grid;grid-template-columns:auto auto;gap:2px 12px;color:var(--hdmute);margin:0}
 .hmeta dt{text-align:right}.hmeta dd{margin:0;color:var(--hdink)}
@@ -60,9 +60,11 @@ span.av{background:var(--soft);color:var(--ink);font-size:11px;font-weight:700;t
 /* card */
 .card{width:220px;background:var(--panel);border:1.5px solid var(--ink);border-radius:6px;padding:9px 11px 10px;font-size:13px;line-height:1.35;cursor:pointer;transition:opacity .15s}
 .card.st-todo{border-style:dashed;border-color:var(--mute)}
-.card.st-done,.card.st-pending{border-color:var(--done)}
-.card.st-done .ti,.card.st-done .k a,.card.st-pending .ti,.card.st-pending .k a{color:var(--done)}
-.card.st-pending .wk .av,.card.st-done .wk .av{opacity:.55}
+.card.st-done,.card.st-pending,.card.st-dropped{border-color:var(--done)}
+.card.st-dropped{border-style:dashed}
+.card.st-dropped .ti{text-decoration:line-through}
+.card.st-done .ti,.card.st-done .k a,.card.st-pending .ti,.card.st-pending .k a,.card.st-dropped .ti,.card.st-dropped .k a{color:var(--done)}
+.card.st-pending .wk .av,.card.st-done .wk .av,.card.st-dropped .wk .av{opacity:.55}
 .card.st-waiting{border-color:var(--brick)}
 .card.fresh{outline:2px solid var(--fresh);outline-offset:3px}
 .card .k{display:flex;justify-content:space-between;align-items:center;gap:6px}
@@ -70,23 +72,24 @@ span.av{background:var(--soft);color:var(--ink);font-size:11px;font-weight:700;t
 .lb{font-size:11px;font-weight:700;padding:2px 7px;border-radius:3px;white-space:nowrap;color:light-dark(#fff,#141210)}
 .lb.todo{background:transparent;color:var(--mute);border:1px solid var(--mute)}
 .lb.doing{background:var(--ink)}.lb.review{background:var(--review)}.lb.done{background:var(--done)}
+.lb.dropped{background:transparent;color:var(--done);border:1px solid var(--done);text-decoration:line-through}
 .lb.devin{background:var(--devin)}.lb.waiting{background:var(--brick)}.lb.pending{background:var(--pend)}
 .ti{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:5px 0 7px;font-weight:500;min-height:2.7em}
 .pg{display:flex;align-items:center;gap:8px}
 .pg .bar{flex:1;height:8px;background:var(--track);border-radius:4px;overflow:hidden}
 .pg .bar i{display:block;height:100%;background:var(--ink);border-radius:4px}
-.st-done .pg .bar i,.st-pending .pg .bar i{background:var(--done)}.st-waiting .pg .bar i{background:var(--brick)}
+.st-done .pg .bar i,.st-pending .pg .bar i,.st-dropped .pg .bar i{background:var(--done)}.st-waiting .pg .bar i{background:var(--brick)}
 .st-review .pg .bar i{background:var(--review)}.st-devin .pg .bar i{background:var(--devin)}
-.st-done .pg b,.st-pending .pg b{color:var(--done)}
+.st-done .pg b,.st-pending .pg b,.st-dropped .pg b{color:var(--done)}
 .pg b{font-size:14px;width:3.4em;text-align:right;white-space:nowrap}
-.lt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);cursor:help;border-bottom:1px dotted var(--mute)}
+.lt{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);cursor:help;border-bottom:1px dotted var(--mute)}
 .ball{display:inline-flex;align-items:center;gap:4px;color:var(--ink);font-weight:600}
 .bar-k{display:flex;gap:4px;align-items:center}
 .bw{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;border:1.5px solid var(--brick);color:var(--brick);cursor:help}
 .ctag{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:700;color:#fff;background:var(--conf);padding:1px 7px;border-radius:3px;cursor:help;z-index:2;white-space:nowrap}
 .secl{position:absolute;left:0;margin:0}
-.wk{display:flex;align-items:center;gap:5px;margin-top:7px;color:var(--mute);font-size:12px}
-.wk .up{margin-left:auto;color:var(--fresh);font-weight:700}
+.wk{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;margin-top:7px;color:var(--mute);font-size:12px}
+.wk .up{margin-left:auto;white-space:nowrap;color:var(--fresh);font-weight:700}
 .wk .up + .lt{margin-left:8px}
 .dim .card:not(.hl){opacity:.22}
 .dim svg path:not(.hl){opacity:.12}
@@ -129,26 +132,35 @@ details.more .it{opacity:.75}
 .who b{font-size:17px;display:block;line-height:1.2}
 .memo{font-size:12px;margin-top:6px;background:var(--soft);border-radius:4px;padding:5px 7px}
 .memo span{color:var(--mute);display:block;font-size:11px}
-.tl{display:grid;grid-template-columns:minmax(0,250px) 92px minmax(0,1fr) 76px;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px dashed var(--rule);font-size:13px}
+.tl{display:grid;grid-template-columns:minmax(0,250px) 92px minmax(0,1fr);gap:6px 14px;align-items:center;padding:8px 0;border-top:1px dashed var(--rule);font-size:13px}
 .tl > .lb{justify-self:start}
 .tl:first-child{border-top:0}
 .tl .nm{line-height:1.4}
 .tl .nm a{font-weight:700;color:var(--ink);text-decoration:none;margin-right:6px}
 .tl .nm .t2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tl.gone .nm a,.tl.gone .nm .t2{color:var(--done)}
-.tl.gone .rvs .av{opacity:.55}
+.tl.gone .prs{opacity:.6}
 .steps{display:flex;flex-wrap:wrap;gap:4px 0;align-items:center}
 .sp{font-size:12px;padding:4px 9px;border:1px solid var(--rule);border-radius:3px;background:var(--soft);color:var(--mute);white-space:nowrap}
 .sp.ok{background:transparent;color:var(--done);text-decoration:line-through}
 .sp.now{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700}
 .arrow{width:12px;border-top:1px solid var(--rule)}
-.rvs{display:flex;justify-content:flex-end;align-items:center;gap:3px}
-.rvs .av{cursor:help}
-.rvs .more{font-size:11px;font-weight:700;color:var(--mute);cursor:help}
+.prs{grid-column:3/-1;display:grid;gap:3px}
+.prs:empty{display:none}
+.pr{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}
+.pr .pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.pr a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1px solid var(--rule)}
+.ps{font-size:10px;font-weight:700;padding:0 5px;border-radius:3px;border:1px solid;line-height:1.5}
+.ps.open{color:var(--fresh);border-color:var(--fresh)}.ps.merged{color:var(--devin);border-color:var(--devin)}.ps.closed{color:var(--done);border-color:var(--done)}.ps.draft{color:var(--mute);border-color:var(--mute);border-style:dashed}
+.rvs{display:flex;align-items:center;gap:6px}
+.rv{position:relative;display:inline-flex;cursor:help}
+.av.gh{border-radius:50%}
+.rv i{position:absolute;right:-5px;top:-6px;font-style:normal;font-size:11px;font-weight:700;line-height:1}
+.rv i.approved{color:var(--fresh)}.rv i.changes{color:var(--brick)}
 .ho{grid-column:1/-1;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 14px;padding-left:2px}
 .ho .in{color:var(--review);font-weight:600}
 .role{font-size:11px;border:1px solid var(--mute);color:var(--mute);border-radius:3px;padding:0 5px}
-@media(max-width:860px){.mrow{grid-template-columns:1fr}.tl{grid-template-columns:minmax(0,1fr) auto}.tl .steps{grid-column:1/-1}}
+@media(max-width:860px){.mrow{grid-template-columns:1fr}.tl{grid-template-columns:minmax(0,1fr) auto}.tl .steps,.tl .prs{grid-column:1/-1}}
 
 /* decisions */
 .dday{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 18px;padding:12px 0;border-top:1px solid var(--rule)}
@@ -158,6 +170,18 @@ details.more .it{opacity:.75}
 .dday ul{margin:0;padding-left:1.1em;font-size:14px}
 .dday li{margin:2px 0 6px}
 .dday li .kc{margin-left:4px}
+.pk{font-size:11px;font-weight:700;padding:1px 7px;border-radius:3px;color:#fff;background:var(--pmc);white-space:nowrap}
+.pm-volatile{--pmc:var(--done)}.pm-rule{--pmc:var(--brick)}.pm-spec{--pmc:var(--devin)}.pm-history{--pmc:var(--pend)}.pm-design{--pmc:var(--conf)}
+.dday ul.dl{list-style:none;padding:0}
+.dday li.dp{padding:6px 0 6px 10px;margin:0 0 6px;border-left:3px solid var(--pmc)}
+.dday li.dpd{opacity:.7}
+.dsrc{font-size:12px;color:var(--mute);margin-left:6px}
+.dpb{font-size:12px;margin-top:3px;line-height:1.6}.dpb b{color:var(--mute);font-weight:600;margin-right:4px}
+.dps{font-size:11px;font-weight:700;border:1px solid var(--rule);border-radius:3px;padding:0 5px;margin-right:8px;color:var(--mute)}
+.dfl{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:0 0 8px}
+.dfl label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}.dfl b{color:var(--ink)}
+dl.pmd dt{color:var(--mute)}dl.pmd dd{margin:0}
+.sub a{color:inherit}
 @media(max-width:700px){.dday{grid-template-columns:1fr}}
 
 /* log */
@@ -210,12 +234,13 @@ footer code{background:var(--soft);padding:1px 5px;border-radius:3px}
     </section>
     <section>
       <h2>メンバーの作業工程</h2>
-      <p class="lead">右端は、チケットに紐づくPRのレビューを提出した人です（マウスで承認・修正依頼・コメントの別）。受け渡しと不在の一言は、デイリーで明確に話されたときだけ出ます。</p>
+      <p class="lead">工程の下は、チケットに紐づくPRと、PRごとにレビューを提出した人です（✓ は承認、! は修正依頼、印なしはコメント。丸いアイコンはメンバー未登録のGitHubユーザー）。受け渡しと不在の一言は、デイリーで明確に話されたときだけ出ます。</p>
       <div class="frame" id="M"></div>
     </section>
     <section>
-      <h2>決まったこと</h2>
-      <p class="lead">プランニングとデイリーで決まったことを、日付の新しい順にスプリント分すべて並べます。</p>
+      <h2>議論したこと</h2>
+      <p class="lead">スプリント内で議論したこと。「揮発情報」はこのスプリントでのみ有効で、スプリントの終わりに消えます。それ以外のラベルは、AIが今後まちがえないよう恒久的な場所に残すべき情報です。</p>
+      <div class="dfl" id="DF"></div>
       <div class="frame" id="D"></div>
     </section>
     <section id="LG"></section>
@@ -227,8 +252,10 @@ footer code{background:var(--soft);padding:1px 5px;border-radius:3px}
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LB = {todo:'未着手', doing:'着手中', review:'レビュー中', done:'完了', devin:'Devin実行中', waiting:'依存作業待ち', pending:'ペンディング'};
-const ORD = ['doing','devin','waiting','review','todo','pending','done'];
+const LB = {todo:'未着手', doing:'着手中', review:'レビュー中', done:'完了', devin:'Devin実行中', waiting:'依存作業待ち', pending:'ペンディング', dropped:'取り下げ'};
+const ORD = ['doing','devin','waiting','review','todo','pending','done','dropped'];
+const GONE = ['done','pending','dropped'];
+const FIN = ['done','dropped'];
 const RVL = {approved:'承認', changes:'修正依頼', commented:'コメント'};
 const WD = ['日','月','火','水','木','金','土'];
 const S = {sprint:null, tickets:[], members:[], roster:[], risks:[], props:[], decisions:[], log:[]};
@@ -264,7 +291,7 @@ function renderHeader(){
     : `<div class="glab">スプリントゴール</div><ul class="goals">${goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>`;
   let prevW = null;
   const strip = days.map(x => { const d = new Date(x + 'T00:00:00'); const w = d.getDay();
-    const gap = prevW != null && w < prevW ? ' wk' : ''; prevW = w;
+    const gap = prevW != null && w < prevW ? ' wkgap' : ''; prevW = w;
     return `<span class="${x < today ? 'past' : x === today ? 'today' : ''}${gap}">${WD[w]}<b>${d.getDate()}</b></span>`; }).join('');
   const L = lastDaily();
   const dailyOld = ti >= 0 && (!L || ymd(L) < today);
@@ -322,17 +349,17 @@ function renderMap(){
   const y2 = linked.length ? y + 10 : 0, PER = 4;
   solo.forEach((t, i) => pos[t.key] = {x: (i % PER)*CW, y: y2 + HD + Math.floor(i/PER)*RH});
   if(solo.length) W = Math.max(W, (Math.min(PER, solo.length)-1)*CW + NW);
-  const H = (solo.length ? y2 + HD + Math.ceil(solo.length/PER)*RH : y) - (RH - NH) + 6;
+  const H = (solo.length ? y2 + HD + Math.ceil(solo.length/PER)*RH : y) - (RH - NH) + 24;
   const card = t => { const p = Number(t.progress) || 0, bw = barrier(t.key), f = isFresh(t.updatedAt);
     return `<div class="card st-${esc(t.status)} ${f ? 'fresh' : ''}" data-k="${esc(t.key)}" style="left:${pos[t.key].x}px;top:${pos[t.key].y}px">
     <div class="k"><span class="bar-k"><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.key)}</a>${bw ? `<span class="bw" title="${esc(bw)}">障壁</span>` : ''}</span><span class="lb ${esc(t.status)}">${LB[t.status] || esc(t.status)}</span></div>
     <div class="ti" title="${esc(t.title)}">${esc(t.title)}</div>
     <div class="pg"><div class="bar"><i style="width:${Math.min(100, p)}%"></i></div><b>${t.progressEstimated ? '≈' : ''}${p}%</b></div>
-    <div class="wk">${t.owner ? `${av(t.owner)}@${esc(t.owner)}` : '担当なし'}${t.ball && t.ball !== t.owner ? `<span class="ball" title="いまボールを持っている人">→ ${av(t.ball)}@${esc(t.ball)}</span>` : ''}${f ? `<span class="up">更新 ${esc(stamp(t.updatedAt))}</span>` : ''}${(t.status === 'doing' || t.status === 'devin') && t.startedAt ? `<span class="lt" data-st="${dt(t.startedAt).getTime()}"><span></span></span>` : ''}</div></div>`; };
+    <div class="wk">${t.owner ? `${av(t.owner)}@${esc(t.owner)}` : '担当なし'}${t.ball && t.ball !== t.owner ? `<span class="ball" title="いまボールを持っている人">→ ${av(t.ball)}@${esc(t.ball)}</span>` : ''}${f ? `<span class="up">更新 ${esc(stamp(t.updatedAt))}</span>` : ''}${['doing','devin','review'].includes(t.status) && t.startedAt ? `<span class="lt" data-st="${dt(t.startedAt).getTime()}"><span></span></span>` : ''}</div></div>`; };
   let edges = '', tags = '';
   linked.forEach(t => deps(t).forEach(x => { const a = pos[x], b = pos[t.key];
     const x1 = a.x+NW, y1 = a.y+NH/2, x2 = b.x, yb = b.y+NH/2, mx = (x1+x2)/2;
-    const red = by[x].status !== 'done' && t.status === 'waiting', dn = by[x].status === 'done';
+    const red = !FIN.includes(by[x].status) && t.status === 'waiting', dn = FIN.includes(by[x].status);
     edges += `<path data-e="${esc(x)}>${esc(t.key)}" d="M${x1},${y1} C${mx},${y1} ${mx},${yb} ${x2-7},${yb}" fill="none" stroke="var(${red?'--brick':dn?'--done':'--ink'})" stroke-width="${red?3:1.6}" ${dn?'stroke-dasharray="5 4"':''} marker-end="url(#m${red?'r':dn?'d':'k'})"/>`; }));
   CONF.forEach((r, i) => { const [a, b] = r.tickets; let p = pos[a], q = pos[b];
     if(p.y > q.y) [p, q] = [q, p];
@@ -385,9 +412,19 @@ function renderTeam(){
 function renderMembers(){
   const ids = S.sprint?.members?.length ? S.sprint.members : [...new Set(S.tickets.map(t => t.owner).filter(Boolean))];
   const T = [...S.tickets].sort((a, b) => ORD.indexOf(a.status) - ORD.indexOf(b.status) || String(a.key).localeCompare(String(b.key)));
-  const rvs = t => { const r = t.reviewers || [], max = 3;
-    return `<div class="rvs">${r.slice(0, max).map(x => `<span title="@${esc(x.member)} がPRをレビュー（${RVL[x.state] || esc(x.state)}）">${av(x.member, 's22')}</span>`).join('')}${r.length > max ? `<span class="more" title="${esc(r.slice(max).map(x => `@${x.member}（${RVL[x.state] || x.state}）`).join('、'))}">+${r.length - max}</span>` : ''}</div>`; };
-  const strip = t => { const s = t.steps || [], at = t.status === 'done' ? s.length : Number(t.stepAt ?? -1);
+  const PRS = {open:'open', draft:'draft', merged:'merged', closed:'closed'};
+  const RVM = {approved:'✓', changes:'!', commented:''};
+  const rvOne = x => { if(!RVM.hasOwnProperty(x.state)) return '';
+    const name = x.member ? `@${x.member}` : `GitHub: ${x.login}`;
+    const a = x.member ? av(x.member, 's22') : `<span class="av s22 gh">${esc(String(x.login || '?').slice(0, 1).toUpperCase())}</span>`;
+    return `<span class="rv" title="${esc(name)}（${RVL[x.state]}）">${a}${RVM[x.state] ? `<i class="${x.state}">${RVM[x.state]}</i>` : ''}</span>`; };
+  const rvs = t => { const P = t.prs || [];
+    if(!P.length) return '';
+    const legacy = !P.some(p => Array.isArray(p.reviewers)) && (t.reviewers || []).length;
+    return `<div class="prs">${P.map(p => { const st = p.isDraft && p.state === 'open' ? 'draft' : (p.state || 'open');
+      return `<div class="pr"><a href="${esc(p.url)}" target="_blank" rel="noopener">#${esc(p.number)}</a><span class="ps ${esc(st)}">${PRS[st] || esc(st)}</span><span class="pt" title="${esc(p.title || '')}">${esc(p.title || '')}</span><span class="rvs">${(p.reviewers || []).map(rvOne).join('')}</span></div>`; }).join('')}
+      ${legacy ? `<div class="pr"><span class="rvs">${t.reviewers.map(rvOne).join('')}</span></div>` : ''}</div>`; };
+  const strip = t => { const s = t.steps || [], at = FIN.includes(t.status) ? s.length : Number(t.stepAt ?? -1);
     return `<div class="steps" title="工程の型: ${esc(t.type || '')}">${s.map((x, i) => `<span class="sp ${i < at ? 'ok' : i === at ? 'now' : ''}">${esc(x)}</span>`).join('<span class="arrow"></span>')}</div>`; };
   const hoLine = (id, t) => { const h = t.handoff; if(!h?.to) return '';
     if(t.owner === id) return `<span>次 → ${av(h.to, 's16')} <b>@${esc(h.to)}</b>（${esc(h.when)}）${esc(h.what)}</span>`;
@@ -398,25 +435,36 @@ function renderMembers(){
     const incoming = T.filter(t => t.handoff?.to === id && t.owner !== id && !ls.some(l => l.t.key === t.key));
     const m = S.members.find(x => x.id === id);
     const nd = m?.noteDate ? new Date(m.noteDate + 'T00:00:00') : null;
-    return `<div class="mrow"><div><div class="who">${av(id, 's40')}<div><b>@${esc(id)}</b><span class="sub">${ls.filter(l => !['done','pending'].includes(l.t.status)).length}件が進行中</span></div></div>
+    return `<div class="mrow"><div><div class="who">${av(id, 's40')}<div><b>@${esc(id)}</b><span class="sub">${ls.filter(l => !GONE.includes(l.t.status)).length}件が進行中</span></div></div>
       ${m?.note ? `<div class="memo"><span>${nd ? md(nd) + ' ' : ''}デイリーより</span>${esc(m.note)}</div>` : ''}</div>
       <div>${ls.map(({t, role}) => { const ho = hoLine(id, t);
-        return `<div class="tl ${['done','pending'].includes(t.status) ? 'gone' : ''}"><div class="nm"><div><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.key)}</a>${role ? `<span class="role">${role} @${esc(t.owner)}</span>` : ''}</div><div class="t2" title="${esc(t.title)}">${esc(t.title)}</div></div>
+        return `<div class="tl ${GONE.includes(t.status) ? 'gone' : ''}"><div class="nm"><div><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.key)}</a>${role ? `<span class="role">${role} @${esc(t.owner)}</span>` : ''}</div><div class="t2" title="${esc(t.title)}">${esc(t.title)}</div></div>
           <span class="lb ${esc(t.status)}">${LB[t.status] || esc(t.status)}</span>${strip(t)}${rvs(t)}${ho ? `<div class="ho">${ho}</div>` : ''}</div>`; }).join('') || '<div class="none">担当チケットはありません</div>'}
         ${incoming.map(t => `<div class="tl"><div class="ho">${hoLine(id, t)}（${esc(t.key)}）</div></div>`).join('')}</div></div>`; }).join('');
   $('M').innerHTML = html || '<div class="none">メンバーがまだいません。</div>';
 }
 
 // ---------- decisions
+const PK = {volatile:'揮発情報', rule:'ルール', spec:'仕様', history:'歴史的経緯', design:'設計方針'};
+const PST = {recorded:'記録済み', declined:'見送り'};
+const DFS = {vol: true, per: true};
 function renderDecisions(){
-  const SRC = {planning:'スプリントプランニング', daily:'デイリー', review:'スプリントレビュー'};
+  const SRC = {planning:'スプリントプランニング', daily:'デイリー', review:'スプリントレビュー', meeting:'臨時ミーティング', slack:'Slack', work:'作業中に確認'};
+  const isP = x => !!(x.persist && PK[x.persist.kind] && x.persist.kind !== 'volatile');
+  const nv = S.decisions.filter(x => !isP(x)).length, np = S.decisions.length - nv;
+  $('DF').innerHTML = S.decisions.length ? `<label><input type="checkbox" data-f="vol" ${DFS.vol ? 'checked' : ''}>このスプリントでのみ有効な揮発情報 <b>${nv}件</b></label><label><input type="checkbox" data-f="per" ${DFS.per ? 'checked' : ''}>恒久的に残すべき情報 <b>${np}件</b></label>` : '';
+  const li = x => { const p = isP(x) ? x.persist : null, k = p ? p.kind : 'volatile', closed = p && PST[p.status];
+    const ref = x.ref ? (x.ref.url ? `<a class="dsrc" href="${esc(x.ref.url)}" target="_blank" rel="noopener">${esc(x.ref.label || '出どころ')}</a>` : `<span class="dsrc">${esc(x.ref.label)}</span>`) : '';
+    return `<li class="dp pm-${k} ${closed ? 'dpd' : ''}"><span class="pk">${PK[k]}</span> ${esc(x.text)}${(x.tickets || []).map(kc).join('')}${ref}
+      ${p ? `<div class="dpb">${closed ? `<span class="dps">${PST[p.status]}</span>` : ''}${[p.why ? `<b>残す理由</b>${esc(p.why)}` : '', p.where ? `<b>残す場所</b>${esc(p.where)}` : '', closed && p.note ? `<b>${p.status === 'recorded' ? '記録先' : '見送りの理由'}</b>${esc(p.note)}` : ''].filter(Boolean).join('<br>')}</div>` : ''}</li>`; };
   const g = {};
-  [...S.decisions].sort((a, b) => String(b.at).localeCompare(String(a.at))).forEach(d => { const k = d.date || ymd(dt(d.at)); (g[k] ||= []).push(d); });
+  [...S.decisions].filter(x => isP(x) ? DFS.per : DFS.vol).sort((a, b) => String(b.at).localeCompare(String(a.at))).forEach(d => { const k = d.date || ymd(dt(d.at)); (g[k] ||= []).push(d); });
   const keys = Object.keys(g).sort().reverse();
   $('D').innerHTML = keys.length ? keys.map(k => { const d = new Date(k + 'T00:00:00'); const srcs = [...new Set(g[k].map(x => SRC[x.source] || x.source))].join('・');
-    return `<div class="dday"><h4>${mdw(d)}<span>${esc(srcs)}</span></h4><ul>${g[k].map(x => `<li>${esc(x.text)}${(x.tickets || []).map(kc).join('')}</li>`).join('')}</ul></div>`; }).join('')
+    return `<div class="dday"><h4>${mdw(d)}<span>${esc(srcs)}</span></h4><ul class="dl">${g[k].map(li).join('')}</ul></div>`; }).join('')
     : '<div class="none">まだありません</div>';
 }
+document.addEventListener('change', e => { const f = e.target.dataset?.f; if(f){ DFS[f] = e.target.checked; renderDecisions(); applyHL(); } });
 
 // ---------- log
 function renderLog(){
