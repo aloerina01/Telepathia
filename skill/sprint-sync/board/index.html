@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Telepathia（スプリント揮発ボード）</title>
-<meta name="claude:search" content="スクラムチームがスプリント中だけ使う揮発情報のボード。スプリントゴールと残り営業日、チケットの依存関係マップ、衝突・障壁・リスクとチームへの提案、メンバーごとの作業工程、議論したこと（揮発情報と恒久的に残すべき情報）、更新履歴を一画面に並べる。人と各メンバーのAIエージェントが同じデータを読み書きする。">
+<meta name="claude:search" content="スクラムチームがスプリント中に話したこと・決めたこと・まだ議論中のことのうち、人の頭の中とログにしかない情報を共有するボード。スプリントゴールと残り営業日、チケットの依存関係マップ、衝突・障壁・リスクとチームへの提案、メンバーごとの作業工程、議論したこと（議論中・揮発情報・恒久的に残すべき情報）、更新履歴を一画面に並べる。人と各メンバーのAIエージェントが同じデータを読み書きする。">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
@@ -170,10 +170,10 @@ details.more .it{opacity:.75}
 .dday ul{margin:0;padding-left:1.1em;font-size:14px}
 .dday li{margin:2px 0 6px}
 .dday li .kc{margin-left:4px}
-.pk{font-size:11px;font-weight:700;padding:1px 7px;border-radius:3px;color:#fff;background:var(--pmc);white-space:nowrap}
-.pm-volatile{--pmc:var(--done)}.pm-rule{--pmc:var(--brick)}.pm-spec{--pmc:var(--devin)}.pm-history{--pmc:var(--pend)}.pm-design{--pmc:var(--conf)}
+.pk{font-size:11px;font-weight:700;padding:1px 7px;border-radius:3px;color:var(--pkt,#fff);background:var(--pmc);white-space:nowrap;box-shadow:var(--pkb,none)}
+.pm-discussing{--pmc:var(--done)}.pm-volatile{--pmc:light-dark(#ffffff,#ece8e2);--pkt:light-dark(#4a453f,#221f1c);--pkb:inset 0 0 0 1px light-dark(#b5aea4,transparent);--pml:light-dark(#d6d0c7,#ece8e2)}.pm-other{--pmc:var(--fresh)}.pm-rule{--pmc:var(--brick)}.pm-spec{--pmc:var(--devin)}.pm-history{--pmc:var(--pend)}.pm-design{--pmc:var(--conf)}
 .dday ul.dl{list-style:none;padding:0}
-.dday li.dp{padding:6px 0 6px 10px;margin:0 0 6px;border-left:3px solid var(--pmc)}
+.dday li.dp{padding:6px 0 6px 10px;margin:0 0 6px;border-left:3px solid var(--pml,var(--pmc))}
 .dday li.dpd{opacity:.7}
 .dsrc{font-size:12px;color:var(--mute);margin-left:6px}
 .dpb{font-size:12px;margin-top:3px;line-height:1.6}.dpb b{color:var(--mute);font-weight:600;margin-right:4px}
@@ -239,14 +239,14 @@ footer code{background:var(--soft);padding:1px 5px;border-radius:3px}
     </section>
     <section>
       <h2>議論したこと</h2>
-      <p class="lead">スプリント内で議論したこと。「揮発情報」はこのスプリントでのみ有効で、スプリントの終わりに消えます。それ以外のラベルは、AIが今後まちがえないよう恒久的な場所に残すべき情報です。</p>
+      <p class="lead">スプリント内で議論したことと、まだ議論中のこと。「議論中」はまだ結論が出ていない話題、「揮発情報」はこのスプリントでのみ有効な情報で、どちらもスプリントの終わりに消えます。それ以外のラベルは、AIが今後まちがえないよう恒久的な場所に残すべき情報です。</p>
       <div class="dfl" id="DF"></div>
       <div class="frame" id="D"></div>
     </section>
     <section id="LG"></section>
   </div>
 </main>
-<footer><div class="wrap">このボードはスプリント中だけ意識すればよい揮発情報を置く場所です。正式なチケット状態はJira、恒久的な決定はDesign Doc・ADR・PRDに残します。データは各メンバーのClaude Codeが <code>/sprint-sync</code> で読み書きし、スプリントの終わりに <code>/sprint-sync close</code> で消します。</div></footer>
+<footer><div class="wrap">データは各メンバーのClaude Codeが <code>/sprint-sync</code> で読み書きし、スプリントの終わりに <code>/sprint-sync close</code> で消します。</div></footer>
 
 <script>
 {
@@ -445,20 +445,25 @@ function renderMembers(){
 }
 
 // ---------- decisions
-const PK = {volatile:'揮発情報', rule:'ルール', spec:'仕様', history:'歴史的経緯', design:'設計方針'};
+const PK = {discussing:'議論中', volatile:'揮発情報', rule:'ルール', spec:'仕様', history:'歴史的経緯', design:'設計方針'};
 const PST = {recorded:'記録済み', declined:'見送り'};
-const DFS = {vol: true, per: true};
+const DFS = {disc: true, vol: true, per: true};
 function renderDecisions(){
   const SRC = {planning:'スプリントプランニング', daily:'デイリー', review:'スプリントレビュー', meeting:'臨時ミーティング', slack:'Slack', work:'作業中に確認'};
-  const isP = x => !!(x.persist && PK[x.persist.kind] && x.persist.kind !== 'volatile');
-  const nv = S.decisions.filter(x => !isP(x)).length, np = S.decisions.length - nv;
-  $('DF').innerHTML = S.decisions.length ? `<label><input type="checkbox" data-f="vol" ${DFS.vol ? 'checked' : ''}>このスプリントでのみ有効な揮発情報 <b>${nv}件</b></label><label><input type="checkbox" data-f="per" ${DFS.per ? 'checked' : ''}>恒久的に残すべき情報 <b>${np}件</b></label>` : '';
-  const li = x => { const p = isP(x) ? x.persist : null, k = p ? p.kind : 'volatile', closed = p && PST[p.status];
-    const ref = x.ref ? (x.ref.url ? `<a class="dsrc" href="${esc(x.ref.url)}" target="_blank" rel="noopener">${esc(x.ref.label || '出どころ')}</a>` : `<span class="dsrc">${esc(x.ref.label)}</span>`) : '';
-    return `<li class="dp pm-${k} ${closed ? 'dpd' : ''}"><span class="pk">${PK[k]}</span> ${esc(x.text)}${(x.tickets || []).map(kc).join('')}${ref}
-      ${p ? `<div class="dpb">${closed ? `<span class="dps">${PST[p.status]}</span>` : ''}${[p.why ? `<b>残す理由</b>${esc(p.why)}` : '', p.where ? `<b>残す場所</b>${esc(p.where)}` : '', closed && p.note ? `<b>${p.status === 'recorded' ? '記録先' : '見送りの理由'}</b>${esc(p.note)}` : ''].filter(Boolean).join('<br>')}</div>` : ''}</li>`; };
+  // 議論中 → 揮発情報 → 恒久情報。persist.kind が既知の種類でなければ、その文字列をラベルにして予備の色で出す
+  const cat = x => x.status === 'discussing' ? 'disc' : (x.persist && x.persist.kind && x.persist.kind !== 'volatile') ? 'per' : 'vol';
+  const n = {disc: 0, vol: 0, per: 0}; S.decisions.forEach(x => n[cat(x)]++);
+  const FL = [['disc', '議論中'], ['vol', 'このスプリントでのみ有効な揮発情報'], ['per', '恒久的に残すべき情報']];
+  $('DF').innerHTML = S.decisions.length ? FL.map(([f, l]) => `<label><input type="checkbox" data-f="${f}" ${DFS[f] ? 'checked' : ''}>${l} <b>${n[f]}件</b></label>`).join('') : '';
+  const refs = x => (Array.isArray(x.ref) ? x.ref : x.ref ? [x.ref] : []).filter(r => r && (r.label || r.url));
+  const li = x => { const c = cat(x), p = c === 'per' ? x.persist : null, closed = p && PST[p.status];
+    const k = c === 'disc' ? 'discussing' : c === 'vol' ? 'volatile' : p.kind;
+    const cls = PK.hasOwnProperty(k) ? k : 'other', label = PK[k] || k;
+    const ref = refs(x).map(r => r.url ? `<a class="dsrc" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label || '出どころ')}</a>` : `<span class="dsrc">${esc(r.label)}</span>`).join('');
+    return `<li class="dp pm-${cls} ${closed ? 'dpd' : ''}"><span class="pk">${esc(label)}</span> ${esc(x.text)}${(x.tickets || []).map(kc).join('')}${ref}
+      ${p ? `<div class="dpb">${closed ? `<span class="dps">${PST[p.status]}</span>` : ''}${[p.why ? `<b>残すべき理由</b>${esc(p.why)}` : '', p.where ? `<b>残すべき場所</b>${esc(p.where)}` : '', closed && p.note ? `<b>${p.status === 'recorded' ? '記録先' : '見送りの理由'}</b>${esc(p.note)}` : ''].filter(Boolean).join('<br>')}</div>` : ''}</li>`; };
   const g = {};
-  [...S.decisions].filter(x => isP(x) ? DFS.per : DFS.vol).sort((a, b) => String(b.at).localeCompare(String(a.at))).forEach(d => { const k = d.date || ymd(dt(d.at)); (g[k] ||= []).push(d); });
+  [...S.decisions].filter(x => DFS[cat(x)]).sort((a, b) => String(b.at).localeCompare(String(a.at))).forEach(d => { const k = d.date || ymd(dt(d.at)); (g[k] ||= []).push(d); });
   const keys = Object.keys(g).sort().reverse();
   $('D').innerHTML = keys.length ? keys.map(k => { const d = new Date(k + 'T00:00:00'); const srcs = [...new Set(g[k].map(x => SRC[x.source] || x.source))].join('・');
     return `<div class="dday"><h4>${mdw(d)}<span>${esc(srcs)}</span></h4><ul class="dl">${g[k].map(li).join('')}</ul></div>`; }).join('')
