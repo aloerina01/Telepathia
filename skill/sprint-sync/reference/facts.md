@@ -25,29 +25,55 @@ searchJiraIssuesUsingJql
 | `title` | `summary` |
 | `url` | `https://<jiraSite>/browse/<キー>` |
 | `owner` | `assignee.emailAddress` を `roster.jiraEmail` で引く。いなければ `null` |
-| `status` | `status.statusCategory.key`: `new` → `todo`、`indeterminate` → `doing`、`done` → `done`。ただし `done` で `resolution.name` が「declined」なら `dropped`。Jira の大きな状態の変化（ステータスカテゴリが変わったとき。`done` になったときを含む）には必ず合わせる。カテゴリが変わらないあいだは、ボードの `review` / `devin` / `waiting` / `pending` を上書きしない |
-| `dependsOn` | `issuelinks` のうち `type.name == "Blocks"` かつ `inwardIssue` があるもの（= このチケットが blocked by）。スプリント外のチケットは入れず、未完了なら `risks` に `risk` として記録する |
-| `startedAt` | ボードに値がなく、すでに進行中なら `statuscategorychangedate`。`review` に移っても消さない。リードタイムは、`doing` / `devin` / `review` のあいだこの時刻から数える |
+| `status` | `status.statusCategory.key`: `new` → `todo`、`indeterminate` → `doing`、`done` → `done`。ただし `status.name` か `resolution.name` が「declined」なら `dropped`（このサイトでは declined で閉じても解決状況が「完了」になるため、どちらか一方でよい）。Jira の大きな状態の変化（ステータスカテゴリが変わったとき。`done` になったときを含む）には必ず合わせる。カテゴリが変わらないあいだは、ボードの `review` / `devin` / `waiting` / `pending` を上書きしない |
+| `dependsOn` | `issuelinks` のうち `type.name == "Blocks"` かつ `inwardIssue` があるもの（= このチケットが blocked by）。スプリント外のチケットは入れず、未完了なら `risks` に `risk` として記録する。依存の中身（着手できないのか、マージ順だけか）は下の「依存作業待ち」で決める |
+| `startedAt` | ボードに値がなく、すでに進行中なら `statuscategorychangedate`。`review` に移っても消さない。リードタイムは、`doing` / `devin` / `review` のあいだこの時刻から数える。前のスプリントから持ち越したチケットは、スプリント開始より前の時刻になるが、そのまま入れる（持ち越しの長さもリードタイムに含める） |
 | `progress` | `description` の「受入条件」「受け入れ条件」「Acceptance Criteria」の項目のうち、満たされたものの割合。チェックボックスの `[x]` と、PR・コミット・動作確認の事実から判断する。受け入れ条件がなければ、工程の位置と作業の事実から見積もり、`progressEstimated: true` にする |
+
+### 依存作業待ち
+
+`waiting`（依存作業待ち）を付ける根拠は次の3つだけ。どれも、書いてあることを読むだけで決められるので、担当者が誰か、誰が実行しているかに関係なく、どの AI が書いてもよい。
+
+1. **Jira のチケットの記述**: `description` とコメントに、依存先が終わらないと着手できない・進められないと書いてある。
+2. **議事録・Slack**（`daily.md` で取り込んだもの）: 人が「〜が終わらないと進められない」と明確に話した・書いた。
+3. **`update`**: 担当者の作業の中で、依存先がないと進められないと分かった。
+
+- 「**着手できない**」と読み取れるときだけ `waiting` にする。依存のリンクがあるだけ、依存先が未完了なだけでは付けない（マップの赤い太い矢印でもない、ふつうの依存の矢印として見える）。
+- 「着手はすぐできる。マージは〇〇の後」のように**マージ順だけ**が決まっている依存は、状態を変えない。`depNotes` にその依存を `{ "kind": "merge", "text": "<根拠の文面>" }` で書く（`data-model.md`）。ボードでは依存の矢印に「マージ順」の印が付き、マウスを載せると根拠が出る。
+- **解除**: `waiting` のチケットの `dependsOn` がすべて `done` か `dropped` になったら、どの AI でも `waiting` を外してよい。外した後の状態は Jira のステータスカテゴリに合わせる（`todo` か `doing`）。
 
 ## GitHub
 
-PR は、タイトルか本文にチケットのキーか URL を含むもの。
+### PR を探す
 
 ```bash
 gh search prs "<キー>" --owner <githubOwner> --json repository,number,url,state,isDraft,title,body --limit 20
 ```
 
-タイトル・本文にキーが含まれないもの（コメントだけに出てくる PR など）は除く。残った PR は**全件**、PR ごとに詳しく取る。
+検索の結果は候補にすぎない。候補ごとにブランチ名を取り、次の順で紐づけるかを決める。
 
 ```bash
-gh pr view <url> --json number,title,url,state,isDraft,latestReviews,author
+gh pr view <url> --json number,title,url,state,isDraft,headRefName,body,latestReviews,reviewRequests,author
 ```
 
-- `prs`: PR ごとに `{ repo, number, url, state, isDraft, title, reviewers }`。`state` は `OPEN` → `open`、`MERGED` → `merged`、`CLOSED` → `closed`。`isDraft` はそのまま入れる（ドラフトは `isDraft` が true で `state` が `open` のもの）。
-- `reviewers`（PR ごと）: `latestReviews`（著者ごとの最新の**提出済み**レビュー）だけを使う。`APPROVED` → `approved`、`CHANGES_REQUESTED` → `changes`、`COMMENTED` → `commented`。著者の login を `roster.githubLogin` で引いて `{ member, state }` にする。roster にいない人は落とさず `{ login, state }` にする。bot（login が `[bot]` で終わる、`author.is_bot` が true など）は入れない。**レビュー依頼されただけでまだ提出していない人は入れない**（`reviewRequests` は使わない）。
+1. **ブランチ名（`headRefName`）かタイトルにキーがある** → 紐づける。最優先の基準。
+2. どちらにもないときは、**本文の冒頭の節**を見る。最初の見出し（「概要」「サマリー」「Summary」「該当チケット」「関連チケット」「チケット」など）の節、または最初の見出しより前の部分にキーか Jira の URL があれば紐づける。その節にキーが複数あれば、そのすべてのチケットに紐づける（書いた人が意図して挙げたものとみなす）。
+3. それ以外（本文の途中の「きっかけは〜」「〜で対応」などの言及、コメントだけに出てくるもの）は紐づけない。
+
+### PR ごとの項目
+
+- `prs`: 紐づけた PR ごとに `{ repo, number, url, state, isDraft, title, reviewers }`。`state` は `OPEN` → `open`、`MERGED` → `merged`、`CLOSED` → `closed`。`isDraft` はそのまま入れる（ドラフトは `isDraft` が true で `state` が `open` のもの）。
+- `reviewers`（PR ごと）: `latestReviews`（著者ごとの最新の**提出済み**レビュー）だけを使う。`APPROVED` → `approved`、`CHANGES_REQUESTED` → `changes`、`COMMENTED` → `commented`。著者の login を `roster.githubLogin` で引いて `{ member, state }` にする。roster にいない人は落とさず `{ login, state }` にする。bot（login が `[bot]` で終わる、`author.is_bot` が true など）は入れない。レビュー依頼されただけでまだ提出していない人は `reviewers` には入れない（`ball` に入れる）。
 - チケット直下の `reviewers` には書かない（廃止）。
 - 状態: オープンでドラフトでない PR があり、レビュー依頼済み → `review`。すべてマージ済みで、チケットの作業が残っていない → `done`。
+
+### ボール
+
+`ball` は、チケットに紐づく**オープンでドラフトでない PR** の `reviewRequests` のうち、まだレビューを提出していない人（個人だけ。チームへの依頼は入れない）。login を `roster.githubLogin` で引いて roster の id の配列にする。roster にいない人は入れない。担当者本人は入れない。該当がなければ `null`。
+
+- GitHub の事実だけから決める。担当者が誰か、誰が実行しているかに関係なく、どの AI が書いてもよい。
+- レビューを提出すると GitHub が依頼を外すので、`ball` も外れる。再依頼されれば戻る。
+- 「次はこの人が動くはず」のような推測では付けない。
 
 ### githubLogin の推測
 
@@ -55,10 +81,11 @@ roster の人の `githubLogin` が空なら、Jira の担当者（`owner`）と�
 
 ## 衝突の見つけ方
 
-自分の PR（またはローカルの変更）が触っているファイルと、スプリント内の他のオープン PR が触っているファイルを比べる。
+スプリントのチケットに紐づく**オープンな PR 全件**（ドラフトを含む）の組み合わせで、触っているファイルを比べる。自分の PR だけでなく全員の PR を対象にし、誰が実行しても同じ結果になるようにする。ローカルにまだ PR になっていない変更があれば、それも自分のチケットの分として加える。
 
 ```bash
 gh pr view <url> --json files --jq '.files[].path'
+gh pr diff <url>   # 同じファイルを触っている組だけ、差分の箇所を比べる
 ```
 
-同じファイルの、同じ関数・同じクエリ・同じ設定を変えていれば衝突として `risks` に記録する（`kind: conflict`、`tickets` は2件、`resolveWhen` は「どちらかの PR がマージされたら解消」など）。同じファイルでも離れた箇所なら記録しない。
+同じファイルの、同じ関数・同じクエリ・同じ設定を変えていることが**差分で確かめられたときだけ**衝突として `risks` に記録する（`kind: conflict`、`tickets` は2件、`resolveWhen` は「どちらかの PR がマージされたら解消」など）。同じファイルでも離れた箇所なら記録しない。「同じ領域なので衝突しそう」のような推測では記録しない。同じ組の `open` の衝突がすでにあれば重ねない。

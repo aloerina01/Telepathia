@@ -11,7 +11,7 @@ argument-hint: "[<URL …> | update | daily <Notion URL> | open <Jiraキー> | c
 ## 最初に必ずすること
 
 1. `${CLAUDE_SKILL_DIR}/config.json` を読む。`boards` に Jira キーごとのボード（`slug` と `url`）がある。ファイルがない、または対象のキーがなければ、`install` か `open` 以外は止めて「`/sprint-sync install <Jiraキー> <ボードURL>` を先に実行してください」と伝える。
-2. 自分の人を特定する。`git config user.email` を `roster` の `githubEmail` と照らす（`db_query` で `roster` を `githubEmail` で検索）。見つからなければ `/sprint-sync member add` を案内し、`install` / `member add` / `open` 以外は止める。
+2. 自分の人を特定する。`git config user.email` を `roster` の `githubEmail` と照らす（`db_query` で `roster` を `githubEmail` で検索）。見つからなければ `/sprint-sync member add` を案内し、`install` / `member add` / `open` 以外は止める。`open` のときは、`open` の中で先に自分を登録する（`reference/open.md`）。
 3. 対象のボードを決める。引数に Jira キーがあればそれ、なければいま扱っているチケットのキー（ブランチ名、PR、会話中のチケット番号）のプロジェクト部分で `boards` を引く。
 
 ## サブコマンド
