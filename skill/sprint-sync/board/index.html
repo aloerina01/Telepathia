@@ -72,7 +72,7 @@ span.av{background:var(--soft);color:var(--ink);font-size:11px;font-weight:700;t
 .lb{font-size:11px;font-weight:700;padding:2px 7px;border-radius:3px;white-space:nowrap;color:light-dark(#fff,#141210)}
 .lb.todo{background:transparent;color:var(--mute);border:1px solid var(--mute)}
 .lb.doing{background:var(--ink)}.lb.review{background:var(--review)}.lb.done{background:var(--done)}
-.lb.dropped{background:transparent;color:var(--done);border:1px solid var(--done);text-decoration:line-through}
+.lb.dropped{background:transparent;color:var(--done);border:1px solid var(--done)}
 .lb.devin{background:var(--devin)}.lb.waiting{background:var(--brick)}.lb.pending{background:var(--pend)}
 .ti{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:5px 0 7px;font-weight:500;min-height:2.7em}
 .pg{display:flex;align-items:center;gap:8px}
@@ -82,6 +82,9 @@ span.av{background:var(--soft);color:var(--ink);font-size:11px;font-weight:700;t
 .st-review .pg .bar i{background:var(--review)}.st-devin .pg .bar i{background:var(--devin)}
 .st-done .pg b,.st-pending .pg b,.st-dropped .pg b{color:var(--done)}
 .pg b{font-size:14px;width:3.4em;text-align:right;white-space:nowrap}
+.pg.unk{font-size:12px;color:var(--mute);min-height:20px}
+.mtag{position:absolute;transform:translate(-50%,-50%);font-size:10px;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--ink);padding:0 5px;border-radius:3px;cursor:help;z-index:2;white-space:nowrap}
+.dim .mtag:not(.hl){opacity:.2}
 .lt{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);cursor:help;border-bottom:1px dotted var(--mute)}
 .ball{display:inline-flex;align-items:center;gap:4px;color:var(--ink);font-weight:600}
 .bar-k{display:flex;gap:4px;align-items:center}
@@ -272,6 +275,7 @@ const ros = id => S.roster.find(r => r.id === id);
 const av = (id, cls = '') => { const r = ros(id); const c = `av ${cls}`;
   return r && /^data:image\//.test(r.avatar || '') ? `<img class="${c}" src="${esc(r.avatar)}" alt="">` : `<span class="${c}">${esc((id || '?').slice(0, 1).toUpperCase())}</span>`; };
 const who = (b, cls = 's16') => !b ? '' : `${av(b.member, cls)} @${esc(b.member)}${b.kind === 'ai' ? 'のAI' : ''}`;
+const balls = t => (Array.isArray(t.ball) ? t.ball : t.ball ? [t.ball] : []).filter(b => b && b !== t.owner);
 const kc = k => `<button type="button" class="kc" data-k="${esc(k)}">${esc(k)}</button>`;
 const lastDaily = () => dt(S.sprint?.lastDailyAt);
 const isFresh = v => { const L = lastDaily(), d = dt(v); return !!(L && d && d > L); };
@@ -351,15 +355,19 @@ function renderMap(){
   if(solo.length) W = Math.max(W, (Math.min(PER, solo.length)-1)*CW + NW);
   const H = (solo.length ? y2 + HD + Math.ceil(solo.length/PER)*RH : y) - (RH - NH) + 24;
   const card = t => { const p = Number(t.progress) || 0, bw = barrier(t.key), f = isFresh(t.updatedAt);
+    const pg = t.status === 'dropped' ? '<div class="pg unk"></div>'
+      : t.progress == null ? '<div class="pg unk">進捗不明</div>'
+      : `<div class="pg"><div class="bar"><i style="width:${Math.min(100, p)}%"></i></div><b>${t.progressEstimated ? '≈' : ''}${p}%</b></div>`;
     return `<div class="card st-${esc(t.status)} ${f ? 'fresh' : ''}" data-k="${esc(t.key)}" style="left:${pos[t.key].x}px;top:${pos[t.key].y}px">
     <div class="k"><span class="bar-k"><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.key)}</a>${bw ? `<span class="bw" title="${esc(bw)}">障壁</span>` : ''}</span><span class="lb ${esc(t.status)}">${LB[t.status] || esc(t.status)}</span></div>
     <div class="ti" title="${esc(t.title)}">${esc(t.title)}</div>
-    <div class="pg"><div class="bar"><i style="width:${Math.min(100, p)}%"></i></div><b>${t.progressEstimated ? '≈' : ''}${p}%</b></div>
-    <div class="wk">${t.owner ? `${av(t.owner)}@${esc(t.owner)}` : '担当なし'}${t.ball && t.ball !== t.owner ? `<span class="ball" title="いまボールを持っている人">→ ${av(t.ball)}@${esc(t.ball)}</span>` : ''}${f ? `<span class="up">更新 ${esc(stamp(t.updatedAt))}</span>` : ''}${['doing','devin','review'].includes(t.status) && t.startedAt ? `<span class="lt" data-st="${dt(t.startedAt).getTime()}"><span></span></span>` : ''}</div></div>`; };
+    ${pg}
+    <div class="wk">${t.owner ? `${av(t.owner)}@${esc(t.owner)}` : '担当なし'}${balls(t).length ? `<span class="ball" title="PRのレビューを依頼されて、まだ提出していない人: ${esc(balls(t).map(b => '@' + b).join('、'))}">→ ${balls(t).length === 1 ? `${av(balls(t)[0])}@${esc(balls(t)[0])}` : balls(t).map(b => av(b)).join('')}</span>` : ''}${f ? `<span class="up">更新 ${esc(stamp(t.updatedAt))}</span>` : ''}${['doing','devin','review'].includes(t.status) && t.startedAt ? `<span class="lt" data-st="${dt(t.startedAt).getTime()}"><span></span></span>` : ''}</div></div>`; };
   let edges = '', tags = '';
   linked.forEach(t => deps(t).forEach(x => { const a = pos[x], b = pos[t.key];
     const x1 = a.x+NW, y1 = a.y+NH/2, x2 = b.x, yb = b.y+NH/2, mx = (x1+x2)/2;
     const red = !FIN.includes(by[x].status) && t.status === 'waiting', dn = FIN.includes(by[x].status);
+    const mn = t.depNotes?.[x]; if(mn?.kind === 'merge') tags += `<span class="mtag" data-e="${esc(x)}>${esc(t.key)}" style="left:${mx}px;top:${(y1+yb)/2}px" title="${esc(mn.text || 'マージ順だけの依存')}">マージ順</span>`;
     edges += `<path data-e="${esc(x)}>${esc(t.key)}" d="M${x1},${y1} C${mx},${y1} ${mx},${yb} ${x2-7},${yb}" fill="none" stroke="var(${red?'--brick':dn?'--done':'--ink'})" stroke-width="${red?3:1.6}" ${dn?'stroke-dasharray="5 4"':''} marker-end="url(#m${red?'r':dn?'d':'k'})"/>`; }));
   CONF.forEach((r, i) => { const [a, b] = r.tickets; let p = pos[a], q = pos[b];
     if(p.y > q.y) [p, q] = [q, p];
@@ -376,7 +384,7 @@ function renderMap(){
     ${linked.length ? `<h3 class="secl" style="top:0">依存でつながっているチケット（${linked.length}件）</h3>` : ''}
     ${solo.length ? `<h3 class="secl" style="top:${y2}px">依存のないチケット（${solo.length}件）</h3>` : ''}
     <svg width="${W}" height="${H}"><defs>${mk('k','--ink')}${mk('r','--brick')}${mk('d','--done')}${mk('c','--conf')}</defs>${edges}</svg>${T.map(card).join('')}${tags}</div></div>
-    <div class="legend"><span><i></i>依存（相手が進行中）</span><span><i class="r"></i>待たされている</span><span><i class="d"></i>解消済み</span><span><i style="border-top:2.5px dotted var(--conf)"></i>衝突（ラベルにマウスで理由）</span><span><span class="bw">障壁</span> 依存以外の理由で詰まっている</span><span><span style="color:var(--fresh);font-weight:700">緑の外枠・更新時刻</span> 直前のデイリー以降に更新</span><span>≈ はAIの見積もり</span></div>`;
+    <div class="legend"><span><i></i>依存（相手が進行中）</span><span><i class="r"></i>待たされている</span><span><i class="d"></i>解消済み</span><span><i style="border-top:2.5px dotted var(--conf)"></i>衝突（ラベルにマウスで理由）</span><span><span class="mtag" style="position:static;transform:none">マージ順</span> 着手はできるが、マージは依存先の後（マウスで根拠）</span><span><span class="bw">障壁</span> 依存以外の理由で詰まっている</span><span><span style="color:var(--fresh);font-weight:700">緑の外枠・更新時刻</span> 直前のデイリー以降に更新</span><span>≈ はAIの見積もり</span></div>`;
   applyHL = () => {
     if(cur && !by[cur]) cur = null;
     root.classList.toggle('dim', !!cur);
@@ -384,6 +392,7 @@ function renderMap(){
     root.querySelectorAll('.card').forEach(x => x.classList.toggle('hl', s.has(x.dataset.k)));
     root.querySelectorAll('svg path[data-e]').forEach(p => { const [a, b] = p.dataset.e.split('>'); p.classList.toggle('hl', p.dataset.c ? (a === cur || b === cur) : s.has(a) && s.has(b)); });
     root.querySelectorAll('.ctag').forEach(t => { const [a, b] = t.dataset.e.split('>'); t.classList.toggle('hl', a === cur || b === cur); });
+    root.querySelectorAll('.mtag[data-e]').forEach(t => { const [a, b] = t.dataset.e.split('>'); t.classList.toggle('hl', s.has(a) && s.has(b)); });
     document.querySelectorAll('.kc').forEach(b => b.classList.toggle('on', b.dataset.k === cur));
   };
 }
@@ -431,7 +440,7 @@ function renderMembers(){
     if(h.to === id) return `<span class="in">← ${av(t.owner, 's16')} @${esc(t.owner)} から受け取り予定（${esc(h.when)}）${esc(h.what)}</span>`;
     return ''; };
   const html = ids.map(id => {
-    const ls = [...T.filter(t => t.owner === id).map(t => ({t, role: null})), ...T.filter(t => t.ball === id && t.owner !== id).map(t => ({t, role: '人レビュー'}))];
+    const ls = [...T.filter(t => t.owner === id).map(t => ({t, role: null})), ...T.filter(t => balls(t).includes(id)).map(t => ({t, role: '人レビュー'}))];
     const incoming = T.filter(t => t.handoff?.to === id && t.owner !== id && !ls.some(l => l.t.key === t.key));
     const m = S.members.find(x => x.id === id);
     const nd = m?.noteDate ? new Date(m.noteDate + 'T00:00:00') : null;

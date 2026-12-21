@@ -7,8 +7,9 @@
 - 既存ドキュメントへの書き込みには `ifVersion` が要る。直前に `db_get` / `db_list` / `db_query` で読んだ version を渡す。拒否されたら読み直して差分を作り直し、もう一度送る。
 - 1回の更新は1回の `db_write` にまとめる（対象の変更＋`log` の追加）。複数 op は全部成功か全部失敗になる。
 - `db_write` は1つずつ送る。多くの op を送った後は2秒待つ。
-- 日時はすべて ISO 8601、JST（`2026-12-16T14:05:00+09:00`）。
-- 人を指す値はすべて `roster` の id（Slack の表示名、`@` なし）。
+- 日時はすべて ISO 8601、JST（`2026-12-16T14:05:00+09:00`）。書き込むたびに `TZ=Asia/Tokyo date '+%Y-%m-%dT%H:%M:%S+09:00'` を実行して、実際の時刻を入れる。時刻を丸めたり、見積もったりしない。`log` の `at` と id、`updatedAt` は、同じ書き込みでは同じ時刻にする。
+- 人を指す値（`owner`、`ball`、`updatedBy.member` など）はすべて `roster` の id（Slack の表示名、`@` なし）。
+- 自由記述の本文（`decisions.text` など）に出てくる人は、**Slack 名を優先**する。roster にいる人は roster の id（Slack 名）、roster にいない人は分かれば Slack の表示名、分からなければ出どころに書かれたままの名前。実名と Slack 名の両方が分かっていれば Slack 名にする。
 - 書き込んだドキュメントには必ず `updatedAt` と `updatedBy` を入れる。`updatedBy` は `{ "member": "<roster id>", "kind": "ai" | "human" }`。
 
 ## コレクション一覧
@@ -58,11 +59,14 @@
   "type": "impl",               // 工程の型。step-templates.md
   "steps": ["設計", "実装", "動作確認", "AIレビュー", "人レビュー", "修正"],
   "stepAt": 2,                  // いまの工程の添字。未着手は -1、完了は steps.length
-  "progress": 60,               // 0〜100
+  "progress": 60,               // 0〜100。不明は null（ボードでは「進捗不明」）。dropped は null
   "progressEstimated": false,   // 受け入れ条件がなく AI が見積もったときは true（≈ 付きで表示）
   "owner": "aoki",              // Jira 担当者。未割り当ては null
-  "ball": null,                 // 担当者以外が次に動く必要があるときだけ、その人
+  "ball": ["ueda"],             // PR のレビューを依頼されて、まだ提出していない人（facts.md の「ボール」）。いなければ null。古いデータは文字列1つのこともある
   "dependsOn": ["PAY-201"],     // このチケットが待つチケット
+  "depNotes": {                 // 依存の中身の補足。必要なものだけ
+    "PAY-201": { "kind": "merge", "text": "着手はすぐにできる。マージは PAY-201 の後" }   // merge: マージ順だけの依存。text は根拠の文面
+  },
   "startedAt": "2026-12-15T09:20:00+09:00",   // 最初に doing になった時刻。リードタイムの起点。review に移っても残す
   "prs": [{
     "repo": "org/app", "number": 812, "url": "…",
@@ -92,9 +96,9 @@
 | `review` レビュー中 | チケットに紐づく PR がオープンで、レビュー依頼済み |
 | `done` 完了 | Jira のステータスカテゴリが「完了」、または紐づく PR がすべてマージ済みでチケットの作業が終わった |
 | `devin` Devin実行中 | 実装を Devin に渡して、Devin が作業中 |
-| `waiting` 依存作業待ち | `dependsOn` に未完了のチケットがあり、それがないと先に進めない。AI が自動で付け、待ちが解けたら自動で外す |
+| `waiting` 依存作業待ち | `dependsOn` に未完了のチケットがあり、それがないと着手できないと、Jira のチケットの記述・議事録や Slack・`update` のどれかで分かった（`facts.md` の「依存作業待ち」）。マージ順だけの依存では付けない。依存先がすべて `done` / `dropped` になったら外す |
 | `pending` ペンディング | **取り込んだ議事録や Slack で、人がペンディングと判断したことが明確なときだけ**。付け忘れは許容するが、誤って付けてはいけない |
-| `dropped` 取り下げ | Jira の解決状況が「declined」（ステータスカテゴリは「完了」）。ボードでは完了と同じく終わったものとして扱う（依存の矢印、工程、進行中の件数） |
+| `dropped` 取り下げ | Jira のステータスか解決状況が「declined」（ステータスカテゴリは「完了」）。ボードでは完了と同じく終わったものとして扱う（依存の矢印、工程、進行中の件数）。`progress` は `null` にし、ボードでは進捗バーを出さない |
 
 ## `members/{roster id}`
 
