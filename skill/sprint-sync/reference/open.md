@@ -11,7 +11,7 @@
 3. **Jira から取り込む**（`facts.md`）: スプリントの枠と、スプリント内のチケット全件。
 4. **roster を確かめる**: チケットの担当者が roster にいなければ、Slack MCP でメールアドレスから探して `member-add.md` の手順で登録する。見つからない人は出力で知らせ、`owner` はそのメールアドレスのローカル部にしておく。roster の各人の `avatar` が空なら取り直す。
 5. **チケットを組み立てる**: 各チケットに `type` / `steps` / `stepAt` / `progress` / `dependsOn` / `status` を入れる（`step-templates.md`、`facts.md`）。PR があれば `prs`（PR ごとの `reviewers` を含む）も入れる。
-6. **議事録から足す**: Notion URL があれば読み、Jira のリンクにない依存（「A が終わらないと B に入れない」など）を `dependsOn` に足す。プランニングで議論したこと（スプリントゴール、担当の割り振り、Devin に任せるものなど）を `decisions`（`source: planning`、`ref` は議事録）に入れる。恒久的に残すべきものには `daily.md` の3の基準で `persist` を付ける。
+6. **議事録から足す**: Notion URL があれば読み、Jira のリンクにない依存（「A が終わらないと B に入れない」など）を `dependsOn` に足す。プランニングで議論したこと（スプリントゴール、担当の割り振り、Devin に任せるものなど）を `decisions`（`source: planning`、`ref` は議事録）に入れる。議論中のことと `persist` は `daily.md` の2aと3の基準で扱う。
 7. **スプリントの枠を書く**: `sprint/current` を `set` で書く。`state: active`、`days`（`start` から `end` まで、土日を除く日付）、`members`（担当者と議事録に出た人。Slack 名の五十音順でよい）、`lastDailyAt: null`。
 8. **書く**: チケット、`decisions`、`log`（`cmd: "open"`）を、50 op ずつに分けて送る。送るたびに2秒あける。
 9. **出力する**: 「更新しました」の形で、取り込んだ件数（チケット・メンバー・アイコン取得数・依存の数）を表にする。続けて次を伝える。

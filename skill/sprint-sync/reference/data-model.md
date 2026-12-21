@@ -141,7 +141,7 @@
 
 ## `decisions/{id}`（議論したこと）
 
-コレクション名は `decisions` のまま、ボードとドキュメントでは「議論したこと」と呼ぶ。
+コレクション名は `decisions` のまま、ボードとドキュメントでは「議論したこと」と呼ぶ。結論が出たことだけでなく、まだ議論中のことも入れる。チームで議論して、まだ人の頭の中とログにしかない情報を見えるようにする場所。
 
 ```json
 {
@@ -149,11 +149,14 @@
   "source": "daily",            // planning | daily | review | meeting | slack | work
   "text": "承認の差し戻しは、申請者に戻さず直前の承認者に戻す。",
   "tickets": ["PAY-203"],
-  "ref": { "label": "12/16 デイリー議事録", "url": "https://www.notion.so/…" },   // 出どころ。url は省略可
-  "persist": {                  // 恒久的に残すべき情報のときだけ
-    "kind": "spec",             // rule ルール | spec 仕様 | history 歴史的経緯 | design 設計方針
-    "why": "差し戻し先を申請者と思い込んだ実装をAIが繰り返さないため",
-    "where": "PRDかDesign Docの該当節等",
+  "status": null,               // 議論中のときだけ "discussing"。結論が出たら null にする
+  "ref": [                      // 出どころ。古い順。url は省略可。古いデータは配列でない1件のこともある
+    { "label": "12/16 デイリー議事録", "url": "https://www.notion.so/…" }
+  ],
+  "persist": {                  // 恒久的に残すべき情報のときだけ。議論中のあいだは付けない
+    "kind": "spec",             // rule ルール | spec 仕様 | history 歴史的経緯 | design 設計方針 | どれにも当たらないときは日本語のラベル名
+    "why": "差し戻し先を申請者と思い込んだ実装をAIが繰り返さないため",   // 残すべき理由。すでに記録されている場所が分かっているときは省く
+    "where": "PRDかDesign Docの該当節等",   // 残すべき場所。すでに記録されているなら「すでに〇〇に記載」など
     "status": "open",           // open | recorded 記録済み | declined 見送り
     "note": null                // recorded なら記録先、declined なら見送りの理由
   },
@@ -162,8 +165,12 @@
 ```
 
 - `source` の表示名: `planning` スプリントプランニング、`daily` デイリー、`review` スプリントレビュー、`meeting` 臨時ミーティング、`slack` Slack、`work` 作業中に確認。
-- `persist` がないものは**揮発情報**で、close で消える。`persist` があるものは、AI が今後まちがえないよう恒久的な場所に残すべき情報で、close の昇格チェックリストの候補になる。
-- `persist` の付け方と `why` / `where` の書き方は `daily.md` にある。
+- ボードのラベルは3つに分かれる。
+  - **議論中**（`status: "discussing"`）: 結論がまだ出ていない話題。揮発情報の一種で、close で消える（消す前に close の出力に並べる）。`persist` は付けない。
+  - **揮発情報**（`status` も `persist` もない）: このスプリントでのみ有効な情報。close で消える。
+  - **恒久的に残すべき情報**（`persist` がある）: AI が今後まちがえないよう恒久的な場所に残すべき情報。close の昇格チェックリストの候補になる。ラベルは `persist.kind`（ルール・仕様・歴史的経緯・設計方針）。
+- `persist.kind` が4種類のどれにも当たらないときは、AI がその場で日本語のラベル名を決めて入れてよい（例: `"用語"`）。ボードは予備の色で出す。作ったときは `log` の `why` に、新しい種類を作った理由を書く。
+- `status`・`persist` の付け方、`why` / `where` の書き方、議論中の項目に結論が出たときの扱いは `daily.md` にある。
 - スプリント中は消さない。
 
 ## `settings/team`
