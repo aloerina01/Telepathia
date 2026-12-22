@@ -1,7 +1,7 @@
 ---
 name: sprint-sync
 description: Telepathia（スプリント揮発ボード。チーム共有の Claude Artifact）を読み書きする。設定済みの Jira プロジェクトのチケットで作業を始めるとき、チケットの状態が変わったとき（着手・PR作成・マージ・レビュー・依存待ち・新しい依存や衝突の発見・受け渡し予定の変更）、セッションを終えるとき、議事録や Slack の URL を取り込むとき、デイリーやスプリントの開始・終了のときに使う。
-argument-hint: "[<URL …> | update | daily <Notion URL> | open <Jiraキー> | close | rebuild <Jiraキー> | install <Jiraキー> <ボードURL> | member add [Slack名]]"
+argument-hint: "[<URL …> | update | daily <Notion URL> | open <Jiraキー> [PJ名] | close | rebuild <Jiraキー> [PJ名] | install <Jiraキー> <ボードURL> | member add [Slack名]]"
 ---
 
 # sprint-sync
@@ -10,9 +10,10 @@ argument-hint: "[<URL …> | update | daily <Notion URL> | open <Jiraキー> | c
 
 ## 最初に必ずすること
 
-1. `${CLAUDE_SKILL_DIR}/config.json` を読む。`boards` に Jira キーごとのボード（`slug` と `url`）がある。ファイルがない、または対象のキーがなければ、`install` か `open` 以外は止めて「`/sprint-sync install <Jiraキー> <ボードURL>` を先に実行してください」と伝える。
-2. 自分の人を特定する。`git config user.email` を `roster` の `githubEmail` と照らす（`db_query` で `roster` を `githubEmail` で検索）。見つからなければ `/sprint-sync member add` を案内し、`install` / `member add` / `open` 以外は止める。`open` のときは、`open` の中で先に自分を登録する（`reference/open.md`）。
-3. 対象のボードを決める。引数に Jira キーがあればそれ、なければいま扱っているチケットのキー（ブランチ名、PR、会話中のチケット番号）のプロジェクト部分で `boards` を引く。
+1. **ボードの一覧を読む**: リポジトリのルート（`git rev-parse --show-toplevel`）の `CLAUDE.local.md` の「## Telepathia ボード」の節に、Jira キーごとのボードが `- <キー>: <url>（slug: <slug>）` の形で並んでいる（`reference/install.md`）。節がない、または対象のキーがなければ、`install` か `open` 以外は止めて「`/sprint-sync install <Jiraキー> <ボードURL>` を先に実行してください」と伝える。
+2. **対象のボードを決める**: 引数に Jira キーがあればそれ、なければいま扱っているチケットのキー（ブランチ名、PR、会話中のチケット番号）のプロジェクト部分で、1 の一覧を引く。
+3. **移転を確かめる**: 対象のボードの `settings/team` を `db_get` で読む。`movedTo` があれば、ボードは `rebuild` で作り直されている。`CLAUDE.local.md` のそのキーの行を `movedTo` の `url` と `slug` に書き換え、「ボードが移転していたので、新しいボードに切り替えました（<新しいURL>）」と1行伝えて、新しいボードで続ける。新しいボードにも `movedTo` があれば、なくなるまでたどる。
+4. **自分の人を特定する**: `git config user.email` を `roster` の `githubEmail` と照らす（`db_query` で `roster` を `githubEmail` で検索）。見つからなければ `/sprint-sync member add` を案内し、`install` / `member add` / `open` 以外は止める。`open` のときは、`open` の中で先に自分を登録する（`reference/open.md`）。
 
 ## サブコマンド
 
@@ -24,11 +25,15 @@ argument-hint: "[<URL …> | update | daily <Notion URL> | open <Jiraキー> | c
 | `<URL …>` | 引数なしと同じことに加えて、URL の中身を取り込む。Notion のページ（議事録など）・Slack のスレッド・Slack のチャンネル（直近24時間） | [reference/read.md](reference/read.md)、[reference/daily.md](reference/daily.md) |
 | `update` | 状態が変わったとき・デイリー前・セッション終了時 | [reference/update.md](reference/update.md) |
 | `daily <Notion URL>` | デイリーの後。渡した URL を朝会議事録として取り込み、「直前のデイリー」の時刻を更新する。ファシリテーターが1回だけ実行 | [reference/daily.md](reference/daily.md) |
-| `open <Jiraキー> [Notion URL …]` | スプリント開始時。SM かチーフが実行 | [reference/open.md](reference/open.md) |
+| `open <Jiraキー> [PJ名] [Notion URL …]` | スプリント開始時。SM かチーフが実行。PJ名はボードを新しく作るときのタイトルに使う | [reference/open.md](reference/open.md) |
 | `close` | スプリント終了時。データを消し、済んでいない昇格チェックリストを出力する | [reference/close.md](reference/close.md) |
-| `rebuild <Jiraキー>` | ボードが壊れたときに作り直す | [reference/rebuild.md](reference/rebuild.md) |
-| `install <Jiraキー> <ボードURL>` | 各メンバーが最初に1回。リポジトリごとにも1回 | [reference/install.md](reference/install.md) |
+| `rebuild <Jiraキー> [PJ名]` | ボードが壊れたときに作り直す。PJ名は新しいボードのタイトルに使う | [reference/rebuild.md](reference/rebuild.md) |
+| `install <Jiraキー> <ボードURL>` | 各メンバーが最初に1回。リポジトリ（とワークツリー）ごとにも1回 | [reference/install.md](reference/install.md) |
 | `member add [Slack名]` | 自分（または他の人）を roster に登録 | [reference/member-add.md](reference/member-add.md) |
+
+## ボードのタイトル
+
+ボードを作るとき（`open` で新しく作るとき、`rebuild`）は、`publish_files` の `title` を「Telepathia｜<PJ名>」にする。PJ名が渡されていなければ Jira キーを入れる（「Telepathia｜PAY」）。PJ名に空白があるときは、引用符で囲んで渡してもらう。
 
 ## どのコマンドでも参照するもの
 

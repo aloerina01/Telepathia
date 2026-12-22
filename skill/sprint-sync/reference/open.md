@@ -1,12 +1,15 @@
-# `/sprint-sync open <Jiraキー> [Notion URL …]`: スプリントを始める
+# `/sprint-sync open <Jiraキー> [PJ名] [Notion URL …]`: スプリントを始める
 
 スプリントプランニングの後に、SM かチーフが実行する。Jira のアクティブなスプリントを取り込んでボードを始める。Notion URL にはリファインメントやプランニングの議事録を渡せる。
+
+Jira キーの後の、URL でない引数を PJ名とみなす。PJ名はボードを新しく作るときのタイトルにだけ使う。ボードがすでにあれば使わない。
 
 ## 手順
 
 1. **ボードを用意する**
-   - `config.json` に `<Jiraキー>` のボードがあれば、それを使う。
-   - なければ新しく作る: `publish_files` で `${CLAUDE_SKILL_DIR}/board/index.html` を `index.html` として公開（タイトル「Telepathia（スプリント揮発ボード） <Jiraキー>」）→ `declare_capabilities` で `{ "db": {} }` を宣言 → `config.json` の `boards` に `slug` と `url` を書き足す。
+   - `CLAUDE.local.md` の「## Telepathia ボード」に `<Jiraキー>` のボードがあれば、それを使う。
+   - なければ新しく作る: `publish_files` で `${CLAUDE_SKILL_DIR}/board/index.html` を `index.html` として公開（タイトルは `SKILL.md` の「ボードのタイトル」）→ `declare_capabilities` で `{ "db": {} }` を宣言 → `install.md` の手順4〜5で、自分の `CLAUDE.local.md` にルールとボードの行を足し、除外を確かめる。
+   - `settings/team` の `jira.site` と `github.owner` が空なら、`facts.md` の「チームの設定」の方法で決めて書く。
 2. **前のスプリントが残っていないか確かめる**: `sprint/current` が `active` のままなら止めて、「先に `/sprint-sync close` を実行してください」と伝える。
 3. **Jira から取り込む**（`facts.md`）: スプリントの枠と、スプリント内のチケット全件。
 4. **roster を確かめる**: まず、実行している自分の人が roster にいなければ、`member-add.md` の手順で先に登録する（`log` の `by` や `updatedBy` に roster の id を入れるため）。次に、チケットの担当者が roster にいなければ、Slack MCP でメールアドレスから探して `member-add.md` の手順で登録する。見つからない人は出力で知らせ、`owner` はそのメールアドレスのローカル部にしておく。roster の各人の `avatar` が空なら取り直す。

@@ -183,18 +183,23 @@
 
 ```json
 {
+  "jira": { "site": "example.atlassian.net" },
+  "github": { "owner": "example-org" },
   "places": {                   // 情報の種類ごとに、チームが置いている場所
     "rule": "リポジトリの CLAUDE.md",
     "spec": "Notion の PRD",
     "history": null,
     "design": "docs/adr"
   },
+  "movedTo": null,              // rebuild で作り直したときだけ、古いボードに入れる
   "updatedAt": "…", "updatedBy": { … }
 }
 ```
 
 - チーム単位の設定。close でも消さない。
+- `jira.site` と `github.owner` は、Jira と GitHub から事実を集めるときに使う。空なら、どの AI が決めて書いてもよい（`facts.md` の「チームの設定」）。
 - 置き場所は、取り込んだ議事録や Slack で明確に述べられたときだけ書く（`daily.md`）。分からない種類は `null`。
+- `movedTo`（`{ "url": …, "slug": …, "at": … }`）は、`rebuild` が古いボードにだけ書く。これがあるボードは使わず、移転先に切り替える（`SKILL.md` の「最初に必ずすること」の3）。新しいボードには写さない。
 
 ## `log/{id}`
 

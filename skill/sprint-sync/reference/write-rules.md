@@ -12,7 +12,7 @@
 | `proposals` | 追加（L3） | 同左 | `adopted` / `declined` で閉じる |
 | `decisions` | 作業中に確認した事実の追加（`source: work`） | 同左 | 追加 |
 | `sprint/current` | Jira とずれた `goal`・期間の修正、`updatedAt` | 同左 | `lastDailyAt`（`daily` のときだけ）、`members` |
-| `settings/team` | 書かない | — | 置き場所が明確に述べられたときだけ |
+| `settings/team` | 空の `jira.site`・`github.owner` を埋める（`facts.md` の「チームの設定」）。`movedTo` は `rebuild` だけが書く | 同左 | `places`。置き場所が明確に述べられたときだけ |
 | `roster` | 自分の行（`member add`）、空の `githubLogin` の推測 | 同左（推測だけ） | — |
 
 - **Jira・GitHub の事実**は、担当者に関係なく、どのメンバーの AI が書いてもよい: `status`、`startedAt`、`prs`（PR ごとの `reviewers` を含む）、実装の型の `stepAt` のうち PR の状態で決まるもの（`step-templates.md` の「PR の事実で決まる工程」）、`ball` / `ballMore` を外すこと（`facts.md` の「ボール」）、衝突（`risks` の `conflict`）、推測した `githubLogin`。取り方は `facts.md` に従う。

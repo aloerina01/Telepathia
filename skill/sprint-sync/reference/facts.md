@@ -1,8 +1,15 @@
 # Jira と GitHub から事実を集める
 
+## チームの設定
+
+Jira のサイトと GitHub の org は、ボードの `settings/team` の `jira.site` と `github.owner` に置く（`data-model.md`）。以下の `<jiraSite>` と `<githubOwner>` はこの値。空のときは次の方法で決め、`settings/team` に `merge` で書く（`log` も残す）。
+
+- `jira.site`: Atlassian MCP の `getAccessibleAtlassianResources` の `url` からホスト名（`example.atlassian.net`）を取る。サイトが複数あれば人に聞く。
+- `github.owner`: `git remote get-url origin` の org 部分。取れなければ人に聞く。
+
 ## Jira
 
-`config.json` の `jiraSite` を cloudId として渡す（通らなければ `getAccessibleAtlassianResources` で cloudId を引く）。
+`<jiraSite>` を cloudId として渡す（通らなければ `getAccessibleAtlassianResources` で cloudId を引く）。
 
 ### スプリントの枠
 
