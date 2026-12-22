@@ -63,16 +63,22 @@ gh pr view <url> --json number,title,url,state,isDraft,headRefName,body,latestRe
 ### PR ごとの項目
 
 - `prs`: 紐づけた PR ごとに `{ repo, number, url, state, isDraft, title, reviewers }`。`state` は `OPEN` → `open`、`MERGED` → `merged`、`CLOSED` → `closed`。`isDraft` はそのまま入れる（ドラフトは `isDraft` が true で `state` が `open` のもの）。
-- `reviewers`（PR ごと）: `latestReviews`（著者ごとの最新の**提出済み**レビュー）だけを使う。`APPROVED` → `approved`、`CHANGES_REQUESTED` → `changes`、`COMMENTED` → `commented`。著者の login を `roster.githubLogin` で引いて `{ member, state }` にする。roster にいない人は落とさず `{ login, state }` にする。bot（login が `[bot]` で終わる、`author.is_bot` が true など）は入れない。レビュー依頼されただけでまだ提出していない人は `reviewers` には入れない（`ball` に入れる）。
+- `reviewers`（PR ごと）: `latestReviews`（著者ごとの最新の**提出済み**レビュー）だけを使う。`APPROVED` → `approved`、`CHANGES_REQUESTED` → `changes`、`COMMENTED` → `commented`。著者の login を `roster.githubLogin` で引いて `{ member, state }` にする。roster にいない人は落とさず `{ login, state }` にする。bot（login が `[bot]` で終わる、`author.is_bot` が true など）は入れない。レビュー依頼されただけでまだ提出していない人は `reviewers` に入れない。GitHub のレビュー依頼は自動で付くことが多く当てにならないので、`ball` にも使わない。
 - チケット直下の `reviewers` には書かない（廃止）。
 - 状態: オープンでドラフトでない PR があり、レビュー依頼済み → `review`。すべてマージ済みで、チケットの作業が残っていない → `done`。
 
 ### ボール
 
-`ball` は、チケットに紐づく**オープンでドラフトでない PR** の `reviewRequests` のうち、まだレビューを提出していない人（個人だけ。チームへの依頼は入れない）。login を `roster.githubLogin` で引いて roster の id の配列にする。roster にいない人は入れない。担当者本人は入れない。該当がなければ `null`。
+`ball` は、次に動くよう明確に依頼された人。GitHub のレビュー依頼は使わない（自動で付くことが多く、当てにならない）。
 
-- GitHub の事実だけから決める。担当者が誰か、誰が実行しているかに関係なく、どの AI が書いてもよい。
-- レビューを提出すると GitHub が依頼を外すので、`ball` も外れる。再依頼されれば戻る。
+- **付ける**: 議事録や Slack の取り込み（`daily.md`）で、「〇〇さんにレビューを依頼したい」「〇〇さん見てもらえますか」のように、人と依頼がはっきり読み取れたときだけ。roster の id の配列にする。担当者本人は入れない。`ballAt` に出どころの日付を入れる。
+- **名前のない依頼**: 「あと1人見てほしい」のように人数だけのときは、`ballMore` にその人数を入れる。`ballAt` も入れる。
+- **外す**（GitHub の事実なので、どの AI が書いてもよい）:
+  - `ball` の人が、チケットに紐づく PR に `ballAt` 以降にレビューを提出していたら（`latestReviews` の `submittedAt`）、その人を外す。
+  - `ballMore` は、`ballAt` 以降に、担当者と `ball` の人以外がレビューを提出した人数だけ減らし、0 になったら `null`。
+  - 紐づく PR がすべてマージされた、またはチケットが `done` / `dropped` になったら、`ball` と `ballMore` を `null` にする。
+  - 議事録や Slack で、依頼が済んだ・取り消されたと分かったときも外す。
+- 全員外れたら `ball` を `null` にし、`ballMore` も `null` なら `ballAt` も `null` にする。
 - 「次はこの人が動くはず」のような推測では付けない。
 
 ### githubLogin の推測

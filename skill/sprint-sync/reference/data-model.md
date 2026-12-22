@@ -57,12 +57,14 @@
   "url": "https://example.atlassian.net/browse/PAY-202",
   "status": "doing",            // todo | doing | review | done | devin | waiting | pending | dropped
   "type": "impl",               // 工程の型。step-templates.md
-  "steps": ["設計", "実装", "動作確認", "AIレビュー", "人レビュー", "修正"],
-  "stepAt": 2,                  // いまの工程の添字。未着手は -1、完了は steps.length
+  "steps": ["設計", "実装", "AIレビューと修正", "PRレビュー"],   // 実装の型は「設計 → 実装 → PRレビュー」から始め、担当者の AI が書き換える（step-templates.md）
+  "stepAt": 2,                  // いまの工程の添字。未着手は -1、完了は steps.length。実装の型は PR の状態でも決まる
   "progress": 60,               // 0〜100。不明は null（ボードでは「進捗不明」）。dropped は null
   "progressEstimated": false,   // 受け入れ条件がなく AI が見積もったときは true（≈ 付きで表示）
   "owner": "aoki",              // Jira 担当者。未割り当ては null
-  "ball": ["ueda"],             // PR のレビューを依頼されて、まだ提出していない人（facts.md の「ボール」）。いなければ null。古いデータは文字列1つのこともある
+  "ball": ["ueda"],             // 議事録や Slack で、次に動くよう明確に依頼された人（facts.md の「ボール」）。いなければ null。古いデータは文字列1つのこともある
+  "ballMore": 1,                // 「あと1人見てほしい」のように、名前のない依頼の残り人数。なければ null
+  "ballAt": "2026-12-22",       // ball / ballMore を付けた出どころの日付。この日以降に提出されたレビューで外す
   "dependsOn": ["PAY-201"],     // このチケットが待つチケット
   "depNotes": {                 // 依存の中身の補足。必要なものだけ
     "PAY-201": { "kind": "merge", "text": "着手はすぐにできる。マージは PAY-201 の後" }   // merge: マージ順だけの依存。text は根拠の文面

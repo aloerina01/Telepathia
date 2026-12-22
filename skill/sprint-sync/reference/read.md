@@ -7,7 +7,7 @@
 1. `sprint/current` を `db_get`、`tickets` / `members` / `risks` / `proposals` / `decisions` / `settings` を `db_list` で全件読む。`log` は `db_query`（`orderBy: "-at"`, `limit: 30`）で直近だけ読む。version を控える。
 2. `sprint.state` が `closed` なら「スプリントはクローズされています」とだけ出して終える。
 3. **事実を集める**（`facts.md`）: Jira のスプリントの枠とスプリント内のチケット全件、各チケットに紐づく PR 全件とレビュー。
-4. **事実の差分を作る**: 担当者に関係なく、全チケットの Jira・GitHub の事実（`status`、`startedAt`、`prs`、`ball`）、根拠のある `waiting` / `depNotes` とその解除（`facts.md` の「依存作業待ち」）、オープンな PR どうしの衝突と、`sprint/current` の `goal`・期間、空の `githubLogin` の推測を、ボードと比べる。変わったものだけを差分にする。判断の項目（工程・進捗など）は、他の人のチケットでは書かない。ただし状態を変えて矛盾したときは `write-rules.md` の「担当者以外が状態を進めたとき」で機械的に直す。スプリントに新しく入ったチケットは、`facts.md` の表の項目で作る。
+4. **事実の差分を作る**: 担当者に関係なく、全チケットの Jira・GitHub の事実（`status`、`startedAt`、`prs`、実装の型の PR の状態で決まる `stepAt`、`ball` / `ballMore` を外すこと）、根拠のある `waiting` / `depNotes` とその解除（`facts.md` の「依存作業待ち」）、オープンな PR どうしの衝突と、`sprint/current` の `goal`・期間、空の `githubLogin` の推測を、ボードと比べる。変わったものだけを差分にする。判断の項目（工程・進捗など）は、他の人のチケットでは書かない。ただし状態を変えて矛盾したときは `write-rules.md` の「担当者以外が状態を進めたとき」で機械的に直す。スプリントに新しく入ったチケットは、`facts.md` の表の項目で作る。
 5. **URL を取り込む**: 引数に URL があれば、`daily.md` の手順2〜4で中身を拾い、差分に加える。
 6. **書く**: 差分があれば、差分と `log` 1件を1回の `db_write` にまとめる（`why` は「Jira と PR の最新状態を反映」など。URL を取り込んだら出どころも書く）。50 op を超えるときだけ分けて送り、間を2秒あける。`ifVersion` で拒否されたら1からやり直す。差分がなければ書かない。
 7. 書き込んだ内容と次の観点で、自分の人（以下「自分」）に関係するものを拾う。全件を一度は確かめる。
