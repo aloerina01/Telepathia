@@ -80,7 +80,7 @@ flowchart TB
 
 | いつ | 誰が | すること |
 |---|---|---|
-| 最初に1回 | 全員 | 作業するリポジトリにスキルを入れる: `scripts/link-skill.sh <リポジトリのパス>`（そのリポジトリの中でだけ見えます） |
+| 最初に1回 | 全員 | 作業するリポジトリにスキルをコピーする: `cp -R skill/sprint-sync <リポジトリ>/.claude/skills/`（そのリポジトリの中でだけ見えます） |
 | 最初に1回 | 代表者 | `/sprint-sync open <Jiraキー> [PJ名]` でボードを作り、チームに**編集権限で共有**して URL を伝える |
 | 最初に1回 | 全員 | 作業するリポジトリで `/sprint-sync install <Jiraキー> <ボードURL>`。自分のメンバー登録（Slack・GitHub・Jira・アイコン）もここで済みます |
 | スプリントの開始 | 代表者 | `/sprint-sync open <Jiraキー>`（2回目以降はボードの URL はそのまま） |
@@ -88,7 +88,7 @@ flowchart TB
 | 随時、新しい情報を扱ったとき | 誰でも | `/sprint-sync <URL>`（臨時ミーティングの議事録、Slack のスレッドやチャンネル） |
 | スプリントの終わり | 代表者 | `/sprint-sync close`。ボードを片付け、恒久化し残した情報をチェックリストで受け取る |
 
-リポジトリやワークツリーを増やしたときは、そこでも `scripts/link-skill.sh` と `install` を実行します。登録をやり直したいときや、他の人をまとめて登録したいときは `/sprint-sync member add [Slack名]` を使います。
+リポジトリやワークツリーを増やしたときは、そこでもスキルのコピーと `install` を実行します。登録をやり直したいときや、他の人をまとめて登録したいときは `/sprint-sync member add [Slack名]` を使います。
 
 必要な MCP（claude-artifacts・Atlassian・Notion・Slack）と `gh` CLI、詳しい手順は [docs/02-setup.md](docs/02-setup.md) にあります。
 
