@@ -147,6 +147,7 @@ details.more .it{opacity:.75}
 .sp{font-size:12px;padding:4px 9px;border:1px solid var(--rule);border-radius:3px;background:var(--soft);color:var(--mute);white-space:nowrap}
 .sp.ok{background:transparent;color:var(--done);text-decoration:line-through}
 .sp.now{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700}
+.sp.mj{background:transparent;color:var(--devin);border-color:var(--devin);border-style:dashed;font-weight:700}
 .arrow{width:12px;border-top:1px solid var(--rule)}
 .prs{grid-column:3/-1;display:grid;gap:3px}
 .prs:empty{display:none}
@@ -362,7 +363,7 @@ function renderMap(){
     <div class="k"><span class="bar-k"><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.key)}</a>${bw ? `<span class="bw" title="${esc(bw)}">障壁</span>` : ''}</span><span class="lb ${esc(t.status)}">${LB[t.status] || esc(t.status)}</span></div>
     <div class="ti" title="${esc(t.title)}">${esc(t.title)}</div>
     ${pg}
-    <div class="wk">${t.owner ? `${av(t.owner)}@${esc(t.owner)}` : '担当なし'}${balls(t).length ? `<span class="ball" title="PRのレビューを依頼されて、まだ提出していない人: ${esc(balls(t).map(b => '@' + b).join('、'))}">→ ${balls(t).length === 1 ? `${av(balls(t)[0])}@${esc(balls(t)[0])}` : balls(t).map(b => av(b)).join('')}</span>` : ''}${f ? `<span class="up">更新 ${esc(stamp(t.updatedAt))}</span>` : ''}${['doing','devin','review'].includes(t.status) && t.startedAt ? `<span class="lt" data-st="${dt(t.startedAt).getTime()}"><span></span></span>` : ''}</div></div>`; };
+    <div class="wk">${t.owner ? `${av(t.owner)}@${esc(t.owner)}` : '担当なし'}${balls(t).length || t.ballMore > 0 ? `<span class="ball" title="次に動くよう依頼された人${balls(t).length ? ': ' + esc(balls(t).map(b => '@' + b).join('、')) : ''}${t.ballMore > 0 ? `${balls(t).length ? '、' : ': '}名前のない依頼があと${esc(t.ballMore)}人` : ''}">→ ${balls(t).length === 1 ? `${av(balls(t)[0])}@${esc(balls(t)[0])}` : balls(t).map(b => av(b)).join('')}${t.ballMore > 0 ? `${balls(t).length ? ' ＋' : ''}あと${esc(t.ballMore)}人` : ''}</span>` : ''}${f ? `<span class="up">更新 ${esc(stamp(t.updatedAt))}</span>` : ''}${['doing','devin','review'].includes(t.status) && t.startedAt ? `<span class="lt" data-st="${dt(t.startedAt).getTime()}"><span></span></span>` : ''}</div></div>`; };
   let edges = '', tags = '';
   linked.forEach(t => deps(t).forEach(x => { const a = pos[x], b = pos[t.key];
     const x1 = a.x+NW, y1 = a.y+NH/2, x2 = b.x, yb = b.y+NH/2, mx = (x1+x2)/2;
@@ -434,7 +435,7 @@ function renderMembers(){
       return `<div class="pr"><a href="${esc(p.url)}" target="_blank" rel="noopener">#${esc(p.number)}</a><span class="ps ${esc(st)}">${PRS[st] || esc(st)}</span><span class="pt" title="${esc(p.title || '')}">${esc(p.title || '')}</span><span class="rvs">${(p.reviewers || []).map(rvOne).join('')}</span></div>`; }).join('')}
       ${legacy ? `<div class="pr"><span class="rvs">${t.reviewers.map(rvOne).join('')}</span></div>` : ''}</div>`; };
   const strip = t => { const s = t.steps || [], at = FIN.includes(t.status) ? s.length : Number(t.stepAt ?? -1);
-    return `<div class="steps" title="工程の型: ${esc(t.type || '')}">${s.map((x, i) => `<span class="sp ${i < at ? 'ok' : i === at ? 'now' : ''}">${esc(x)}</span>`).join('<span class="arrow"></span>')}</div>`; };
+    return `<div class="steps" title="工程の型: ${esc(t.type || '')}">${s.map((x, i) => `<span class="sp ${i < at ? 'ok' : i === at ? 'now' : ''}">${esc(x)}</span>`).join('<span class="arrow"></span>')}${s.length && at >= s.length && ['doing','review'].includes(t.status) ? '<span class="arrow"></span><span class="sp mj" title="紐づく PR はすべてマージ済み。Jira はまだ完了していない">マージ済み・Jira未完了</span>' : ''}</div>`; };
   const hoLine = (id, t) => { const h = t.handoff; if(!h?.to) return '';
     if(t.owner === id) return `<span>次 → ${av(h.to, 's16')} <b>@${esc(h.to)}</b>（${esc(h.when)}）${esc(h.what)}</span>`;
     if(h.to === id) return `<span class="in">← ${av(t.owner, 's16')} @${esc(t.owner)} から受け取り予定（${esc(h.when)}）${esc(h.what)}</span>`;

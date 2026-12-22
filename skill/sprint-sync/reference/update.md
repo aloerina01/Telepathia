@@ -9,10 +9,10 @@
 3. **事実を集める**（`facts.md`）: Jira の状態、紐づく PR とレビュー、このセッションで行った作業（ブランチ、コミット、テストの結果、会話の内容）。
 4. **差分を作る**: 次の項目を上から順に確かめ、変わったものだけを差分にする。
    - `status`（`data-model.md` の表に従う。`waiting` は `facts.md` の「依存作業待ち」の根拠があるときだけ付け、依存先がすべて終わったら外す。マージ順だけの依存は `depNotes` に書く。`pending` は付けない）
-   - `type` と `steps`（未設定なら `step-templates.md` で選ぶ）、`stepAt`
+   - `type` と `steps`（未設定なら `step-templates.md` で選ぶ。実装の型は、実際の進め方に合わせて `PRレビュー` より前の工程を書き換える。`step-templates.md` の「実装の型の工程」）、`stepAt`（実装の型は「PR の事実で決まる工程」に従う）
    - `progress` と `progressEstimated`
    - `startedAt`（初めて `doing` になったときだけ入れる。`review` に移っても消さない。以後は変えない）
-   - `prs`（PR ごとの `reviewers` を含む。`facts.md`）、`ball`（`facts.md` の「ボール」。GitHub のレビュー依頼だけから決める）
+   - `prs`（PR ごとの `reviewers` を含む。`facts.md`）、`ball` / `ballMore` を外すかどうか（`facts.md` の「ボール」。付けるのは議事録や Slack の取り込みだけ）
    - `dependsOn`（作業中に新しく分かった依存を足す）
    - 議論したこと（下の「作業中に分かった事実」）
 5. **チームへの影響を確かめる**:
@@ -25,10 +25,10 @@
 
 ## 他の人の PR をレビューしたとき
 
-レビューを提出した後に実行する。相手のチケットには `prs` と `ball` だけを書く。
+レビューを提出した後に実行する。相手のチケットには `prs` と `ball` / `ballMore` だけを書く。
 
 - レビューした PR の `reviewers` を、`facts.md` の手順で取り直す（自分の人の最新のレビューが `approved` / `changes` / `commented` で入る）。チケット直下の `reviewers` には書かない。
-- `ball` は `facts.md` の「ボール」で取り直す。レビューを提出すると GitHub が依頼を外すので、自分は `ball` から外れる。
+- `ball` / `ballMore` は `facts.md` の「ボール」に従って外す。自分が `ball` にいれば自分を外し、`ballMore` があれば1減らす。
 - 進捗・工程・状態は書かない。担当者の AI が次の `update` で反映する。
 - 相手のチケットに問題を見つけたら `risks` に記録する。
 
