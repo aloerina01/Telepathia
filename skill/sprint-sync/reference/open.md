@@ -8,7 +8,7 @@ Jira キーの後の、URL でない引数を PJ名とみなす。PJ名はボー
 
 1. **ボードを用意する**
    - `CLAUDE.local.md` の「## Telepathia ボード」に `<Jiraキー>` のボードがあれば、それを使う。
-   - なければ新しく作る: `publish_files` で `${CLAUDE_SKILL_DIR}/board/index.html` を `index.html` として公開（タイトルは `SKILL.md` の「ボードのタイトル」）→ `declare_capabilities` で `{ "db": {} }` を宣言 → `install.md` の手順4〜5で、自分の `CLAUDE.local.md` にルールとボードの行を足し、除外を確かめる。
+   - なければ新しく作る: `SKILL.md` の「ボードのページを作る」の手順でページを作り、db を宣言する → `install.md` の手順4〜5で、自分の `CLAUDE.local.md` にルールとボードの行を足し、除外を確かめる。
    - `settings/team` の `jira.site` と `github.owner` が空なら、`facts.md` の「チームの設定」の方法で決めて書く。
 2. **前のスプリントが残っていないか確かめる**: `sprint/current` が `active` のままなら止めて、「先に `/sprint-sync close` を実行してください」と伝える。
 3. **Jira から取り込む**（`facts.md`）: スプリントの枠と、スプリント内のチケット全件。

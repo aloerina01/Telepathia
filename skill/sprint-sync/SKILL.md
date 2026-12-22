@@ -31,9 +31,21 @@ argument-hint: "[<URL …> | update | daily <Notion URL> | open <Jiraキー> [PJ
 | `install <Jiraキー> <ボードURL>` | 各メンバーが最初に1回。リポジトリ（とワークツリー）ごとにも1回 | [reference/install.md](reference/install.md) |
 | `member add [Slack名]` | 自分（または他の人）を roster に登録 | [reference/member-add.md](reference/member-add.md) |
 
-## ボードのタイトル
+## ボードのページを作る
 
-ボードを作るとき（`open` で新しく作るとき、`rebuild`）は、`publish_files` の `title` を「Telepathia｜<PJ名>」にする。PJ名が渡されていなければ Jira キーを入れる（「Telepathia｜PAY」）。PJ名に空白があるときは、引用符で囲んで渡してもらう。
+ボードを作るとき（`open` で新しく作るとき、`rebuild`）は、次の順で `board/index.html` を Artifact にする。
+
+1. **実体にコピーする**: スキルはふつう Telepathia のチェックアウトへのシンボリックリンクで置かれている。`publish_files` はリンク越しのファイルやリポジトリの外のファイルを拒否するので、リポジトリのルート（`git rev-parse --show-toplevel`）の下に実体をコピーしてから渡す。
+
+   ```bash
+   root=$(git rev-parse --show-toplevel)
+   mkdir -p "$root/.claude/sprint-sync-publish"
+   cp "${CLAUDE_SKILL_DIR}/board/index.html" "$root/.claude/sprint-sync-publish/index.html"
+   ```
+
+2. **公開する**: `publish_files` で `$root/.claude/sprint-sync-publish/index.html` を `index.html` として公開する。`title` は「Telepathia｜<PJ名>」。PJ名が渡されていなければ Jira キーを入れる（「Telepathia｜PAY」）。PJ名に空白があるときは、引用符で囲んで渡してもらう。
+3. **コピーを消す**: 公開が成功しても失敗しても、`rm -rf "$root/.claude/sprint-sync-publish"` で消す。
+4. **db を宣言する**: `declare_capabilities` で `{ "db": {} }` を宣言する。
 
 ## どのコマンドでも参照するもの
 

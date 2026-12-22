@@ -16,20 +16,20 @@ Jira のスプリントにはゴールと期間（開始日・終了日）を設
 
 ## 1. スキルを入れる（全員、リポジトリごと）
 
-Telepathia のリポジトリを手元にクローンし、そのディレクトリで、作業するプロダクトのリポジトリごとに次を実行します。
+Telepathia のリポジトリを手元にクローンし、そのディレクトリで、作業するプロダクトのリポジトリごとに、スキルへのシンボリックリンクを置きます。
 
 ```bash
 mkdir -p ~/src/your-product/.claude/skills
-cp -R skill/sprint-sync ~/src/your-product/.claude/skills/
+ln -s "$PWD/skill/sprint-sync" ~/src/your-product/.claude/skills/sprint-sync
 ```
+
+リンク元は絶対パスにしてください（`$PWD` を付けているのはそのためです）。
 
 スキルはそのリポジトリで起動した Claude Code にだけ見えます。プライベートな相談など、他のディレクトリでの作業では使われません。
 
-コピーしたスキルは、次の `install` で `.git/info/exclude` に足されるので、チームのリポジトリには載りません（`install` を実行するまでは、`git status` に未追跡として出ます）。
+スキルのリンクは、次の `install` で `.git/info/exclude` に足されるので、チームのリポジトリには載りません（`install` を実行するまでは、`git status` に未追跡として出ます）。
 
-スキルを更新するときは、Telepathia のリポジトリで `git pull` してから、同じ `cp` を実行し直します。
-
-> **注意**: シンボリックリンクにはしないでください。リンクだと、ボードを作るとき（`open`・`rebuild`）に Artifact へページのファイルをアップロードできず、エラーになります。必ず `cp` でコピーして、実体を置いてください。
+スキルを更新するときは、Telepathia のリポジトリで `git pull` するだけです。リンクしているすべてのリポジトリとワークツリーに反映されます。
 
 ## 2. ボードを作る（SM またはチーフ、最初の1回）
 
@@ -56,10 +56,10 @@ cp -R skill/sprint-sync ~/src/your-product/.claude/skills/
 次のことが行われます。
 
 - リポジトリの `CLAUDE.local.md` に、ルールを読み込む `@.claude/skills/sprint-sync/rules.md` の行と、「## Telepathia ボード」の節（Jira キーとボードの URL）を足す（なければ作る）
-- `CLAUDE.local.md` とコピーしたスキルを `.git/info/exclude` に足し、git に載らないようにする
+- `CLAUDE.local.md` とスキルのリンクを `.git/info/exclude` に足し、git に載らないようにする
 - 自分がまだ roster にいなければ、Slack・GitHub・Jira の情報とアイコンを登録する
 
-`CLAUDE.local.md` は各自の手元にだけあるので、ボードを使っていない人の Claude には影響しません。リポジトリやワークツリーを増やしたら、そこでもスキルのコピーと `install` を実行してください。
+`CLAUDE.local.md` は各自の手元にだけあるので、ボードを使っていない人の Claude には影響しません。リポジトリやワークツリーを増やしたら、そこでもスキルのリンクと `install` を実行してください。
 
 ## 4. 動いているか確かめる
 
@@ -73,5 +73,5 @@ cp -R skill/sprint-sync ~/src/your-product/.claude/skills/
 | 「roster にいません」と出る | `/sprint-sync member add` |
 | ボードに書き込めない | オーナーに、ボードを編集できる権限で共有してもらう |
 | アイコンが頭文字のまま | `/sprint-sync member add` を再実行（Slack から取り直す） |
-| `/sprint-sync` が見つからない | そのリポジトリの `.claude/skills/sprint-sync` にスキルをコピーしたか確かめる。ワークツリーごとに必要 |
+| `/sprint-sync` が見つからない | そのリポジトリの `.claude/skills/sprint-sync` にスキルのリンクを置いたか確かめる。ワークツリーごとに必要。`ls -L` でリンク先が見えなければ、Telepathia を移動したか、リンク元が相対パスになっている |
 | ボードが壊れた | オーナーが `/sprint-sync rebuild <キー> [PJ名]` を実行し、新しいボードを編集できる権限で共有する。古いボードに移転先が残るので、各メンバーの AI が次のセッションで自動で切り替える |
