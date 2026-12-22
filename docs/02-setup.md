@@ -29,6 +29,8 @@ cp -R skill/sprint-sync ~/src/your-product/.claude/skills/
 
 スキルを更新するときは、Telepathia のリポジトリで `git pull` してから、同じ `cp` を実行し直します。
 
+> **注意**: シンボリックリンクにはしないでください。リンクだと、ボードを作るとき（`open`・`rebuild`）に Artifact へページのファイルをアップロードできず、エラーになります。必ず `cp` でコピーして、実体を置いてください。
+
 ## 2. ボードを作る（SM またはチーフ、最初の1回）
 
 スプリントプランニングの後に、Claude Code で実行します。

@@ -80,7 +80,7 @@ flowchart TB
 
 | いつ | 誰が | すること |
 |---|---|---|
-| 最初に1回 | 全員 | 作業するリポジトリにスキルをコピーする: `cp -R skill/sprint-sync <リポジトリ>/.claude/skills/`（そのリポジトリの中でだけ見えます） |
+| 最初に1回 | 全員 | 作業するリポジトリにスキルをコピーする: `cp -R skill/sprint-sync <リポジトリ>/.claude/skills/`（そのリポジトリの中でだけ見えます。シンボリックリンクだと Artifact へのアップロードでエラーになるので、必ずコピーして実体を置いてください） |
 | 最初に1回 | 代表者 | `/sprint-sync open <Jiraキー> [PJ名]` でボードを作り、チームに**編集権限で共有**して URL を伝える |
 | 最初に1回 | 全員 | 作業するリポジトリで `/sprint-sync install <Jiraキー> <ボードURL>`。自分のメンバー登録（Slack・GitHub・Jira・アイコン）もここで済みます |
 | スプリントの開始 | 代表者 | `/sprint-sync open <Jiraキー>`（2回目以降はボードの URL はそのまま） |

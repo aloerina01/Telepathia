@@ -2,7 +2,7 @@
 
 各メンバーが最初に1回実行する。リポジトリが複数あれば、リポジトリ（とワークツリー）ごとにも実行する。
 
-このスキルは、プロダクトのリポジトリの `.claude/skills/sprint-sync` に置いたコピーから読み込まれる（人が Telepathia のチェックアウトから `cp -R` で置く。`docs/02-setup.md`）。そのため、他のディレクトリで起動した Claude Code にはスキルが見えない。
+このスキルは、プロダクトのリポジトリの `.claude/skills/sprint-sync` に置いたコピーから読み込まれる（人が Telepathia のチェックアウトから `cp -R` で置く。`docs/02-setup.md`）。シンボリックリンクだと、`open`・`rebuild` の `publish_files` がリンク先のファイルを拒否してボードを作れない。`.claude/skills/sprint-sync` がリンクなら、コピーで置き直すよう人に伝える。そのため、他のディレクトリで起動した Claude Code にはスキルが見えない。
 
 ## 手順
 
