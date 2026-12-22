@@ -19,16 +19,16 @@ Jira のスプリントにはゴールと期間（開始日・終了日）を設
 `skill/sprint-sync` フォルダを、ユーザー単位のスキルの場所にコピーします。
 
 ```bash
-cp -R ai-scrum/skill/sprint-sync ~/.claude/skills/sprint-sync
+cp -R skill/sprint-sync ~/.claude/skills/sprint-sync
 ```
 
 チームでスキルを更新していくなら、コピーの代わりにシンボリックリンクを張ると、`git pull` で更新が届きます。
 
 ```bash
-ln -s "$(pwd)/ai-scrum/skill/sprint-sync" ~/.claude/skills/sprint-sync
+ln -s "$(pwd)/skill/sprint-sync" ~/.claude/skills/sprint-sync
 ```
 
-`config.json` は各自の手元にだけ作られます（リンクの場合はリポジトリ内にできるので、`.gitignore` に `ai-scrum/skill/sprint-sync/config.json` を足してください）。
+`config.json` は各自の手元にだけ作られます（リンクの場合はリポジトリ内にできるので、`.gitignore` に `skill/sprint-sync/config.json` を足してください）。
 
 ## 2. ボードを作る（SM またはチーフ、最初の1回）
 
