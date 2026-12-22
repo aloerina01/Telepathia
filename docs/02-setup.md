@@ -59,6 +59,8 @@ ln -s "$PWD/skill/sprint-sync" ~/src/your-product/.claude/skills/sprint-sync
 - `CLAUDE.local.md` とスキルのリンクを `.git/info/exclude` に足し、git に載らないようにする
 - 自分がまだ roster にいなければ、Slack・GitHub・Jira の情報とアイコンを登録する
 
+`install` の後、そのリポジトリで最初に Claude Code を起動すると「Allow external CLAUDE.md file imports?」と聞かれます。**許可してください**。断るとルールが読み込まれず、AI がチケットに応じてボードを読んだり更新したりしなくなります。この確認が出るのは、ルールのファイルがスキルのリンクの先、つまりプロジェクトの外にある Telepathia のクローンにあるためで、プロジェクト（ワークツリー）ごとに1回出ます。
+
 `CLAUDE.local.md` は各自の手元にだけあるので、ボードを使っていない人の Claude には影響しません。リポジトリやワークツリーを増やしたら、そこでもスキルのリンクと `install` を実行してください。
 
 ## 4. 動いているか確かめる
@@ -73,5 +75,6 @@ ln -s "$PWD/skill/sprint-sync" ~/src/your-product/.claude/skills/sprint-sync
 | 「roster にいません」と出る | `/sprint-sync member add` |
 | ボードに書き込めない | オーナーに、ボードを編集できる権限で共有してもらう |
 | アイコンが頭文字のまま | `/sprint-sync member add` を再実行（Slack から取り直す） |
+| チケットの作業を始めても、AI がボードを読まない | 起動時の「Allow external CLAUDE.md file imports?」を断った可能性がある。Claude Code の `/memory` で `rules.md` が読み込まれているか確かめ、読み込まれていなければ、Claude Code を起動し直して確認に許可で答える |
 | `/sprint-sync` が見つからない | そのリポジトリの `.claude/skills/sprint-sync` にスキルのリンクを置いたか確かめる。ワークツリーごとに必要。`ls -L` でリンク先が見えなければ、Telepathia を移動したか、リンク元が相対パスになっている |
 | ボードが壊れた | オーナーが `/sprint-sync rebuild <キー> [PJ名]` を実行し、新しいボードを編集できる権限で共有する。古いボードに移転先が残るので、各メンバーの AI が次のセッションで自動で切り替える |
