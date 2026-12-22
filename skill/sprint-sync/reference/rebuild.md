@@ -6,7 +6,7 @@
 
 1. 何が壊れているのかを人に確かめ、作り直すことの了解を取る。URL が変わること、新しいボードをチームに共有し直す必要があることを伝える。
 2. 古いボードから `roster` と `settings/team` を全件読む（読めなければ空から始める）。
-3. 新しいボードを作る: `publish_files` で `${CLAUDE_SKILL_DIR}/board/index.html` を `index.html` として公開（タイトルは `SKILL.md` の「ボードのタイトル」）→ `declare_capabilities` で `{ "db": {} }`。
+3. 新しいボードを作る: `SKILL.md` の「ボードのページを作る」の手順でページを作り、db を宣言する。
 4. `roster` と `settings/team` を新しいボードに書き写す。`settings/team` の `movedTo` は写さない。
 5. 自分の `CLAUDE.local.md` の「## Telepathia ボード」の `<Jiraキー>` の行を、新しい `url` と `slug` に書き換える。
 6. **移転先を古いボードに残す**: 古いボードの `settings/team` に `movedTo`（新しい `url`・`slug`、`at`）を `merge` で書き、`log` も残す。各メンバーの AI は、次に古いボードを読んだときにこれを見て、自分の `CLAUDE.local.md` を書き換える（`SKILL.md` の「最初に必ずすること」の3）。古いボードに書けなければ、出力でそのことを伝える。
