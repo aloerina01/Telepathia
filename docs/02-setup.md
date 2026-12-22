@@ -14,31 +14,30 @@
 
 Jira のスプリントにはゴールと期間（開始日・終了日）を設定しておきます。ゴールがなくても動きますが、ボードのヘッダーに「未設定」と出ます。
 
-## 1. スキルを入れる（全員）
+## 1. スキルを入れる（全員、リポジトリごと）
 
-`skill/sprint-sync` フォルダを、ユーザー単位のスキルの場所にコピーします。
-
-```bash
-cp -R skill/sprint-sync ~/.claude/skills/sprint-sync
-```
-
-チームでスキルを更新していくなら、コピーの代わりにシンボリックリンクを張ると、`git pull` で更新が届きます。
+Telepathia のリポジトリを手元にクローンし、作業するプロダクトのリポジトリごとに次を実行します。
 
 ```bash
-ln -s "$(pwd)/skill/sprint-sync" ~/.claude/skills/sprint-sync
+scripts/link-skill.sh ~/src/your-product
 ```
 
-`config.json` は各自の手元にだけ作られます（リンクの場合はリポジトリ内にできるので、`.gitignore` に `skill/sprint-sync/config.json` を足してください）。
+次のことが行われます。
+
+- `<リポジトリ>/.claude/skills/sprint-sync` に、このチェックアウトの `skill/sprint-sync` へのシンボリックリンクを張る
+- リンクと `CLAUDE.local.md` を `.git/info/exclude` に足し、チームのリポジトリに載らないようにする
+
+スキルはそのリポジトリで起動した Claude Code にだけ見えます。プライベートな相談など、他のディレクトリでの作業では使われません。Telepathia のリポジトリで `git pull` すれば、スキルの更新が届きます。
 
 ## 2. ボードを作る（SM またはチーフ、最初の1回）
 
 スプリントプランニングの後に、Claude Code で実行します。
 
 ```
-/sprint-sync open PAY https://www.notion.so/…（プランニングの議事録。省略可）
+/sprint-sync open PAY 経費精算 https://www.notion.so/…（PJ名と議事録は省略可）
 ```
 
-ボードがまだなければ、このときに作られます。できたら次を行います。
+ボードがまだなければ、このときに作られます。ボードのタイトルは「Telepathia｜<PJ名>」になります（PJ名を省くと Jira キー）。Jira のサイトと GitHub の org もボードに記録されるので、メンバーが個別に設定する必要はありません。できたら次を行います。
 
 1. 出力された URL をブラウザで開く。
 2. ボードを**チームに共有し、編集できる権限を付ける**（claude.ai の共有メニューから）。AI はこの権限でデータを書き込みます。
@@ -54,12 +53,11 @@ ln -s "$(pwd)/skill/sprint-sync" ~/.claude/skills/sprint-sync
 
 次のことが行われます。
 
-- `~/.claude/skills/sprint-sync/config.json` にボードを登録する
-- リポジトリの `CLAUDE.local.md` に `@~/.claude/skills/sprint-sync/rules.md` の1行を足す（なければ作る）
-- `CLAUDE.local.md` が git に載らないよう、`.git/info/exclude` に足す
+- リポジトリの `CLAUDE.local.md` に、ルールを読み込む `@.claude/skills/sprint-sync/rules.md` の行と、「## Telepathia ボード」の節（Jira キーとボードの URL）を足す（なければ作る）
+- `CLAUDE.local.md` とスキルのリンクが git に載らないことを確かめる
 - 自分がまだ roster にいなければ、Slack・GitHub・Jira の情報とアイコンを登録する
 
-`CLAUDE.local.md` は各自の手元にだけあるので、ボードを使っていない人の Claude には影響しません。リポジトリやワークツリーを増やしたら、そこでも `install` を実行してください。
+`CLAUDE.local.md` は各自の手元にだけあるので、ボードを使っていない人の Claude には影響しません。リポジトリやワークツリーを増やしたら、そこでも `scripts/link-skill.sh` と `install` を実行してください。
 
 ## 4. 動いているか確かめる
 
@@ -73,4 +71,5 @@ ln -s "$(pwd)/skill/sprint-sync" ~/.claude/skills/sprint-sync
 | 「roster にいません」と出る | `/sprint-sync member add` |
 | ボードに書き込めない | オーナーに、ボードを編集できる権限で共有してもらう |
 | アイコンが頭文字のまま | `/sprint-sync member add` を再実行（Slack から取り直す） |
-| ボードが壊れた | オーナーが `/sprint-sync rebuild <キー>`。URL が変わるので、全員 `install` をやり直す |
+| `/sprint-sync` が見つからない | そのリポジトリで `scripts/link-skill.sh` を実行したか確かめる。ワークツリーごとに必要 |
+| ボードが壊れた | オーナーが `/sprint-sync rebuild <キー> [PJ名]` を実行し、新しいボードを編集できる権限で共有する。古いボードに移転先が残るので、各メンバーの AI が次のセッションで自動で切り替える |
