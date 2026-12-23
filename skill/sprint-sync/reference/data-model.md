@@ -21,7 +21,7 @@
 | `members/{roster id}` | close で消す | デイリーで出た一言メモ |
 | `risks/{id}` | close で消す | 衝突・障壁・リスク（L1） |
 | `proposals/{id}` | close で消す | チームへの提案（L3） |
-| `decisions/{id}` | close で消す | 議論したこと |
+| `decisions/{id}` | close で消す | スプリントで扱った情報 |
 | `log/{id}` | close で消す | 更新履歴 |
 | `roster/{roster id}` | **消さない**（rebuild でも引き継ぐ） | 人の対応表 |
 | `settings/team` | **消さない**（rebuild でも引き継ぐ） | チームの設定（情報の種類ごとの置き場所など） |
@@ -56,11 +56,9 @@
   "title": "承認ワークフローAPIの実装",
   "url": "https://example.atlassian.net/browse/PAY-202",
   "status": "doing",            // todo | doing | review | done | devin | waiting | pending | dropped
-  "type": "impl",               // 工程の型。step-templates.md
-  "steps": ["設計", "実装", "AIレビューと修正", "PRレビュー"],   // 実装の型は「設計 → 実装 → PRレビュー」から始め、担当者の AI が書き換える（step-templates.md）
-  "stepAt": 2,                  // いまの工程の添字。未着手は -1、完了は steps.length。実装の型は PR の状態でも決まる
-  "progress": 60,               // 0〜100。不明は null（ボードでは「進捗不明」）。dropped は null
-  "progressEstimated": false,   // 受け入れ条件がなく AI が見積もったときは true（≈ 付きで表示）
+  "progress": 50,               // 0〜100。dropped は null（進捗バーを出さない）。決め方は facts.md の「進捗」
+  "progressSource": "meeting",  // meeting 議事録や Slack で話された | criteria 受け入れ条件 | status 状態から機械的に決めた（≈ 付きで表示）
+  "progressRef": { "date": "2026-12-18", "label": "12/18 デイリー議事録", "url": "https://www.notion.so/…" },   // meeting のときだけ。出どころ
   "owner": "aoki",              // Jira 担当者。未割り当ては null
   "ball": ["ueda"],             // 議事録や Slack で、次に動くよう明確に依頼された人（facts.md の「ボール」）。いなければ null。古いデータは文字列1つのこともある
   "ballMore": 1,                // 「あと1人見てほしい」のように、名前のない依頼の残り人数。なければ null
@@ -80,6 +78,12 @@
       { "login": "outside-dev", "state": "commented" }
     ]
   }],
+  "outputs": [{                 // PR 以外のアウトプット（ドキュメントなど）。議事録や Slack に URL つきで出てきたときだけ
+    "title": "承認フロー Design Doc",
+    "url": "https://www.notion.so/…",
+    "date": "2026-12-18",
+    "ref": { "label": "12/18 デイリー議事録", "url": "https://www.notion.so/…" }
+  }],
   "handoff": { "to": "ueda", "when": "木 午前", "what": "承認APIのエンドポイント確定版" },  // デイリーで明確に話されたときだけ
   "updatedAt": "…", "updatedBy": { "member": "aoki", "kind": "ai" }
 }
@@ -88,6 +92,8 @@
 - `prs` はチケットに紐づく PR 全件。ドラフトは `isDraft` が true で `state` が `open` のもの（ボードでは draft と表示）。
 - `reviewers` の `member` は roster の id。roster の `githubLogin` に当たらない人は、落とさずに GitHub の login を `login` に入れる（ボードでは丸い頭文字で表示）。
 - チケット直下の `reviewers`（`[{ "member", "state", "at" }]`）は廃止。古いデータの形で、どの PR にも `reviewers` がないときだけボードが表示する。新しく書くときは PR ごとの `reviewers` に入れる。
+- `outputs` は、取り込んだ議事録や Slack に、チケットの成果物として URL つきで出てきたものだけを入れる（`daily.md`）。推測したり、Notion や Drive を探したりして足さない。同じ URL は重ねない。
+- `type`・`steps`・`stepAt`（工程）と `progressEstimated` は廃止。古いデータに残っていても、ボードは `steps` を無視し、`progressSource` がないときだけ `progressEstimated` を ≈ の判定に使う。新しく書くときは入れない。
 
 状態の決め方:
 
@@ -100,7 +106,7 @@
 | `devin` Devin実行中 | 実装を Devin に渡して、Devin が作業中 |
 | `waiting` 依存作業待ち | `dependsOn` に未完了のチケットがあり、それがないと着手できないと、Jira のチケットの記述・議事録や Slack・`update` のどれかで分かった（`facts.md` の「依存作業待ち」）。マージ順だけの依存では付けない。依存先がすべて `done` / `dropped` になったら外す |
 | `pending` ペンディング | **取り込んだ議事録や Slack で、人がペンディングと判断したことが明確なときだけ**。付け忘れは許容するが、誤って付けてはいけない |
-| `dropped` 取り下げ | Jira のステータスか解決状況が「declined」（ステータスカテゴリは「完了」）。ボードでは完了と同じく終わったものとして扱う（依存の矢印、工程、進行中の件数）。`progress` は `null` にし、ボードでは進捗バーを出さない |
+| `dropped` 取り下げ | Jira のステータスか解決状況が「declined」（ステータスカテゴリは「完了」）。ボードでは完了と同じく終わったものとして扱う（依存の矢印、進行中の件数）。`progress` は `null` にし、ボードでは進捗バーを出さない |
 
 ## `members/{roster id}`
 
@@ -145,9 +151,9 @@
 
 `open` → `adopted` / `declined` に変えるのは URL の取り込み（`daily` を含む）だけ。出どころが朝会議事録でも Slack でもよい。採用したら `decisions` にも1件加える。
 
-## `decisions/{id}`（議論したこと）
+## `decisions/{id}`（スプリントで扱った情報）
 
-コレクション名は `decisions` のまま、ボードとドキュメントでは「議論したこと」と呼ぶ。結論が出たことだけでなく、まだ議論中のことも入れる。チームで議論して、まだ人の頭の中とログにしかない情報を見えるようにする場所。
+コレクション名は `decisions` のまま、ボードとドキュメントでは「スプリントで扱った情報」と呼ぶ。結論が出たことだけでなく、まだ議論中のことや、AI に任せた作業の中で分かったこと（方針の変更、試して捨てた方針、暗黙の仕様・ルール）も入れる。まだ人の頭の中とログにしかない情報を見えるようにする場所。
 
 ```json
 {
@@ -208,10 +214,10 @@
   "at": "2026-12-16T14:05:00+09:00",
   "by": { "member": "aoki", "kind": "ai" },
   "cmd": null,                  // open | daily | close | rebuild のときだけ入れる
-  "why": "動作確認に入ったため",
+  "why": "PAY-202 の PR を出したため",
   "changes": [
-    { "target": "PAY-202", "field": "工程", "before": "実装", "after": "動作確認" },
-    { "target": "PAY-202", "field": "進捗", "before": "50%", "after": "60%" }
+    { "target": "PAY-202", "field": "PR", "before": "—", "after": "#812 open" },
+    { "target": "PAY-202", "field": "進捗", "before": "≈30%", "after": "≈70%" }
   ]
 }
 ```
