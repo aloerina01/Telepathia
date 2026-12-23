@@ -35,7 +35,37 @@ searchJiraIssuesUsingJql
 | `status` | `status.statusCategory.key`: `new` → `todo`、`indeterminate` → `doing`、`done` → `done`。ただし `status.name` か `resolution.name` が「declined」なら `dropped`（このサイトでは declined で閉じても解決状況が「完了」になるため、どちらか一方でよい）。Jira の大きな状態の変化（ステータスカテゴリが変わったとき。`done` になったときを含む）には必ず合わせる。カテゴリが変わらないあいだは、ボードの `review` / `devin` / `waiting` / `pending` を上書きしない |
 | `dependsOn` | `issuelinks` のうち `type.name == "Blocks"` かつ `inwardIssue` があるもの（= このチケットが blocked by）。スプリント外のチケットは入れず、未完了なら `risks` に `risk` として記録する。依存の中身（着手できないのか、マージ順だけか）は下の「依存作業待ち」で決める |
 | `startedAt` | ボードに値がなく、すでに進行中なら `statuscategorychangedate`。`review` に移っても消さない。リードタイムは、`doing` / `devin` / `review` のあいだこの時刻から数える。前のスプリントから持ち越したチケットは、スプリント開始より前の時刻になるが、そのまま入れる（持ち越しの長さもリードタイムに含める） |
-| `progress` | `description` の「受入条件」「受け入れ条件」「Acceptance Criteria」の項目のうち、満たされたものの割合。チェックボックスの `[x]` と、PR・コミット・動作確認の事実から判断する。受け入れ条件がなければ、工程の位置と作業の事実から見積もり、`progressEstimated: true` にする |
+| `progress` | 下の「進捗」に従う |
+
+### 進捗
+
+`progress` は、上から順に見て最初に当てはまったもので決め、どれで決めたかを `progressSource` に入れる。
+
+| 順 | 条件 | `progress` | `progressSource` | 誰が書くか |
+|---|---|---|---|---|
+| 1 | `done` | `100` | `status` | どの AI でも |
+| 2 | `dropped` | `null`（進捗バーを出さない） | `null` | どの AI でも |
+| 3 | 議事録や Slack で、人がこのチケットの進捗を明確に話した・書いた | 話された値 | `meeting`（`progressRef` に出どころ） | URL の取り込み（`daily.md`） |
+| 4 | `description` に「受入条件」「受け入れ条件」「Acceptance Criteria」がある | 満たされた項目の割合。チェックボックスの `[x]` と、PR・コミット・動作確認の事実から判断する | `criteria` | 担当者の AI |
+| 5 | `todo` で、紐づく PR がない | `0` | `status` | どの AI でも |
+| 6 | それ以外 | 下の「状態から決める進捗」 | `status` | どの AI でも |
+
+- **議事録の値（3）を保つ**: `progressSource` が `meeting` のあいだは、次の議事録や Slack で別の値が話されるか、`done` / `dropped` になるまで、4〜6 で上書きしない。PR の状態が進んでも変えない。値が古くなっていれば、次のデイリーで人が言い直す。
+- **受け入れ条件の値（4）**は担当者の AI だけが書く。担当者以外の AI は、`progressSource` が `criteria` の値を変えない。
+- `meeting` / `criteria` 以外（`status` か空）のときは、どの AI でも 5・6 で書き直してよい。PR と Jira の事実だけで決まるため。
+
+#### 状態から決める進捗
+
+紐づく PR（マージされずに閉じた PR は数えない）で決める。上から順に見て、最初に当てはまったもの。
+
+| 紐づく PR | `progress` |
+|---|---|
+| 1つ以上あり、すべてマージ済み | `100` |
+| オープンでドラフトでない PR があり、そのすべてに承認（`approved`）があって修正依頼（`changes`）がない | `90` |
+| オープンでドラフトでない PR がある | `70` |
+| ない、またはドラフトだけ | `30` |
+
+ボードでは `≈70%` のように ≈ 付きで出る（完了の `100` には付かない）。
 
 ### 依存作業待ち
 

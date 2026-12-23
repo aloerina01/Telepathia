@@ -52,7 +52,6 @@ argument-hint: "[<URL …> | update | daily <Notion URL> | open <Jiraキー> [PJ
 - データの形と書き込みの約束: [reference/data-model.md](reference/data-model.md)
 - 書いてよい範囲と提案のレベル（L0〜L3）: [reference/write-rules.md](reference/write-rules.md)
 - Jira と GitHub から事実を集める方法: [reference/facts.md](reference/facts.md)
-- 工程の型: [reference/step-templates.md](reference/step-templates.md)
 - 書き込んだ後の「更新しました」の出力: [reference/output-format.md](reference/output-format.md)
 
 ## 使うツール

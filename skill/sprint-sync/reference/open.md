@@ -13,7 +13,7 @@ Jira キーの後の、URL でない引数を PJ名とみなす。PJ名はボー
 2. **前のスプリントが残っていないか確かめる**: `sprint/current` が `active` のままなら止めて、「先に `/sprint-sync close` を実行してください」と伝える。
 3. **Jira から取り込む**（`facts.md`）: スプリントの枠と、スプリント内のチケット全件。
 4. **roster を確かめる**: まず、実行している自分の人が roster にいなければ、`member-add.md` の手順で先に登録する（`log` の `by` や `updatedBy` に roster の id を入れるため）。次に、チケットの担当者が roster にいなければ、Slack MCP でメールアドレスから探して `member-add.md` の手順で登録する。見つからない人は出力で知らせ、`owner` はそのメールアドレスのローカル部にしておく。roster の各人の `avatar` が空なら取り直す。
-5. **チケットを組み立てる**: 各チケットに `type` / `steps` / `stepAt` / `progress` / `dependsOn` / `status` を入れる（`step-templates.md`、`facts.md`）。PR があれば `prs`（PR ごとの `reviewers` を含む）も入れ、実装の型は PR の状態で `stepAt` を決める（`step-templates.md` の「PR の事実で決まる工程」）。`ball` は議事録で明確に依頼されたときだけ入れる。Jira のチケットの記述に依存の中身が書いてあれば `waiting` / `depNotes` も入れる（`facts.md` の「依存作業待ち」）。`dropped` は `progress: null`。オープンな PR どうしの衝突も確かめる。
+5. **チケットを組み立てる**: 各チケットに `progress` / `progressSource` / `dependsOn` / `status` を入れる（`facts.md`。進捗は「進捗」の表で決める）。PR があれば `prs`（PR ごとの `reviewers` を含む）も入れる。`ball` は議事録で明確に依頼されたときだけ入れる。Jira のチケットの記述に依存の中身が書いてあれば `waiting` / `depNotes` も入れる（`facts.md` の「依存作業待ち」）。`dropped` は `progress: null`。議事録に進捗や PR 以外のアウトプットが出てきたら、`daily.md` の2の「進捗」「PR 以外のアウトプット」と同じ基準で入れる。オープンな PR どうしの衝突も確かめる。
 6. **議事録から足す**: Notion URL があれば読み、Jira のリンクにない依存（「A が終わらないと B に入れない」など）を `dependsOn` に足す。プランニングで議論したこと（スプリントゴール、担当の割り振り、Devin に任せるものなど）を `decisions`（`source: planning`、`ref` は議事録）に入れる。議論中のことと `persist` は `daily.md` の2aと3の基準で扱う。
 7. **スプリントの枠を書く**: `sprint/current` を `set` で書く。`state: active`、`days`（`start` から `end` まで、土日を除く日付）、`members`（担当者と議事録に出た人。Slack 名の五十音順でよい）、`lastDailyAt: null`。
 8. **書く**: チケット、`decisions`、`log`（`cmd: "open"`）を、50 op ずつに分けて送る。送るたびに2秒あける。
